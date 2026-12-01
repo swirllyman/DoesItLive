@@ -42,6 +42,11 @@ function CreateFrame(kind, name, parent)
     rawset(f, "SetFrameLevel", function(self, l) self.level = l end)
     rawset(f, "SetFrameStrata", function(self, s) self.strata = s end)
     rawset(f, "SetAllPoints", function(self, to) self.over = to end)
+    rawset(f, "SetParent", function(self, p) self._parent = p end)
+    if kind == "EditBox" then
+        rawset(f, "SetText", function(self, t) self._text = t end)
+        rawset(f, "GetText", function(self) return self._text end)
+    end
     local scripts = {}
     rawset(f, "SetScript", function(self, what, fn) scripts[what] = fn end)
     rawset(f, "RegisterEvent", function(self, e) end)
@@ -338,6 +343,44 @@ def main():
     end
     runTickers(12) runTimers()
     tick(0.2) tick(1.1)
+    -- The search box: matching rows of every tab move to the results page under their tab's name, and back.
+    local window = _G.DoesItLiveOptions
+    local box, page = window.searchBox, window.searchPage
+    local function search(text) box:SetText(text) box._scripts.OnTextChanged(box, true) end
+    local function results()
+        local labels = {}
+        for _, f in ipairs(allFrames) do
+            if rawget(f, "searchTab") and f._parent == page.content then labels[#labels + 1] = f.searchText end
+        end
+        return labels
+    end
+    local function home()
+        for _, f in ipairs(allFrames) do
+            if rawget(f, "searchTab") and f._parent ~= f.searchTab.content then return false end
+        end
+        return true
+    end
+    search("stripes")
+    assert(page.shown and window.resetButton.shown == false, "results page not shown")
+    local found = table.concat(results(), ",")
+    assert(found:find("fill style", 1, true), "a choice's entry not found: " .. found)
+    search("Rejuv")
+    found = table.concat(results(), ",")
+    assert(found:find("rejuvenation", 1, true), "a spell not found: " .. found)
+    search("REJUVENATION color")
+    for _, label in ipairs(results()) do assert(label:find("rejuvenation") and label:find("color"), "not both words: " .. label) end
+    search("zzzz")
+    assert(#results() == 0 and page.empty.shown, "nothing should match")
+    box._scripts.OnEscapePressed(box)
+    assert(not page.shown and window.resetButton.shown and home(), "Escape didn't put the rows back")
+    search("opacity")
+    assert(#results() > 0, "opacity not found")
+    for _, f in ipairs(allFrames) do -- the wheel over a slider in the results, then a tab button
+        if f._scripts.OnMouseWheel and f._parent and rawget(f._parent, "searchTab") then f._scripts.OnMouseWheel(f, 1) end
+    end
+    page.content.scrollWheel(-1)
+    window._scripts.OnHide(window) -- closing the window clears the search
+    assert(not page.shown and home(), "the search survived closing the window")
     local fits, rows = NS_optionsTabsFit()
     assert(fits == true and rows == 1, "tabs at 40px text: " .. tostring(fits) .. " " .. tostring(rows))
     cmd("") -- closes it

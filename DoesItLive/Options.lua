@@ -5,6 +5,8 @@
 --
 -- Controls are built from basic widgets (CheckButton, Slider, Button) rather than Blizzard templates, so they
 -- don't depend on templates behaving the same in Forever. Settings are written straight to DoesItLiveDB.
+--
+-- The search box in the title bar shows the matching settings of every tab on one page (applySearch).
 
 local _, ns = ...
 
@@ -160,6 +162,9 @@ local function makeRow(parent, labelText, opts)
     row.label:SetJustifyH("LEFT")
     row.label:SetText(labelText)
     row.enabledIf = opts.enabledIf
+    -- What the search box looks in (applySearch): the label and tooltip, without color codes.
+    local searchText = (labelText .. "\n" .. (opts.tooltip or "")):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    row.searchText = string.lower(searchText)
     if opts.tooltip then
         row:EnableMouse(true)
         row:SetScript("OnEnter", function(self)
@@ -230,6 +235,10 @@ local function sliderRow(parent, labelText, min, max, step, get, set, opts)
         set(value)
     end)
     slider:SetScript("OnMouseWheel", function(self, delta)
+        -- On the search results page, the wheel scrolls the page when it can: scrolling past a slider mustn't
+        -- change it.
+        local page = row:GetParent()
+        if page and page.scrollWheel and page.scrollWheel(delta) then return end
         local value = self:GetValue()
         if type(value) == "number" then self:SetValue(value + delta * step) end
     end)
@@ -311,6 +320,8 @@ end
 local function choice(parent, key, labelText, list, opts)
     opts = opts or {}
     local row = makeRow(parent, labelText, opts)
+    -- The entries' names are searched too (so "stripes" finds the fill style).
+    for _, entry in ipairs(list) do row.searchText = row.searchText .. "\n" .. string.lower(entry.label) end
     local button = CreateFrame("Button", nil, row, "BackdropTemplate")
     button:SetSize(row.layout.control, 22)
     button:SetPoint("LEFT", row, "LEFT", row.layout.label, 0)
@@ -434,7 +445,7 @@ end
 -- A tab whose methods add rows top to bottom and remember the setting keys, for "Reset this tab".
 local function addTab(name)
     local area = window.settingsArea
-    local tab = { keys = {}, y = 0 }
+    local tab = { keys = {}, rows = {}, y = 0, name = name }
     tab.content = CreateFrame("Frame", nil, area) -- placed by layoutTabs, below however many rows the tabs take
     tab.content:Hide()
 
@@ -449,12 +460,17 @@ local function addTab(name)
     button.underline:SetHeight(2)
     button.underline:SetPoint("BOTTOMLEFT", 3, 0)
     button.underline:SetPoint("BOTTOMRIGHT", -3, 0)
-    button:SetScript("OnClick", function() selectTab(tab) end)
+    button:SetScript("OnClick", function()
+        if window.searchBox then window.searchBox:Clear() end -- a tab button leaves the search results
+        selectTab(tab)
+    end)
     tab.button = button
 
     tab.x = 0
     local function place(row, key)
         row:SetPoint("TOPLEFT", tab.content, "TOPLEFT", tab.x, -tab.y)
+        row.searchTab, row.homeX, row.homeY = tab, tab.x, tab.y -- where the search puts it back
+        table.insert(tab.rows, row)
         tab.y = tab.y + ROW_HEIGHT
         if key then table.insert(tab.keys, key) end
         return row
@@ -499,6 +515,11 @@ local function layoutTabs()
         tab.content:SetPoint("TOPLEFT", area, "TOPLEFT", 8, -(top + 6))
         tab.content:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -8, 40)
     end
+    if window.searchPage then
+        window.searchPage:ClearAllPoints()
+        window.searchPage:SetPoint("TOPLEFT", area, "TOPLEFT", 8, -(top + 6))
+        window.searchPage:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -8, 40)
+    end
 end
 
 -- For the tests: whether every tab button ends inside the panel.
@@ -519,6 +540,208 @@ local function applyPreset(preset)
     for key, value in pairs(preset.values) do db()[key] = value end
     changed()
     print(preset.label .. " preset applied.")
+end
+
+---------------------------------------------------------------------------
+-- Search: the box in the title bar lists every setting whose label, tooltip or choices hold all the typed words,
+-- grouped under their tab's name, on a scrolling page of its own in place of the tabs. The rows themselves move
+-- there (and back when the search is cleared), so they work exactly as on their tab.
+---------------------------------------------------------------------------
+
+local SEARCH_HEADER_HEIGHT, SCROLLBAR_WIDTH, SCROLL_STEP = 24, 6, ROW_HEIGHT * 2
+local search = { moved = {}, headers = {} }
+
+-- The results page: a ScrollFrame (window.searchPage, placed by layoutTabs) whose scrollbar only shows when the
+-- results don't fit; the wheel scrolls it anywhere on the page, sliders included (see sliderRow).
+local function createSearchPage(area)
+    local scroll = CreateFrame("ScrollFrame", nil, area)
+    scroll:Hide()
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(TABS_WIDTH, 1)
+    scroll:SetScrollChild(content)
+    local bar = CreateFrame("Slider", nil, scroll)
+    bar:SetOrientation("VERTICAL")
+    bar:SetWidth(SCROLLBAR_WIDTH)
+    bar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
+    bar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 0, 0)
+    local track = bar:CreateTexture(nil, "BACKGROUND")
+    track:SetAllPoints()
+    track:SetColorTexture(0.2, 0.2, 0.22, 1)
+    bar:SetThumbTexture(WHITE)
+    local thumb = bar:GetThumbTexture()
+    thumb:SetVertexColor(0.55, 0.55, 0.58, 1)
+    bar:SetMinMaxValues(0, 0)
+    bar:SetValue(0)
+    bar:Hide()
+    local function range()
+        local visible = scroll:GetHeight() or 0
+        if visible <= 0 then return 0 end
+        return math.max(0, (content:GetHeight() or 0) - visible)
+    end
+    local function scrollTo(offset)
+        offset = math.max(0, math.min(range(), offset or 0))
+        closeMenu() -- the dropdown hangs under its row, which is moving
+        scroll:SetVerticalScroll(offset)
+        if bar:GetValue() ~= offset then bar:SetValue(offset) end
+    end
+    function scroll:Layout()
+        local max, visible = range(), scroll:GetHeight() or 0
+        bar:SetMinMaxValues(0, max)
+        bar:SetShown(max > 0)
+        if max > 0 then thumb:SetSize(SCROLLBAR_WIDTH, math.max(24, visible * visible / (visible + max))) end
+        scrollTo(scroll:GetVerticalScroll() or 0)
+    end
+    bar:SetScript("OnValueChanged", function(_, value)
+        if type(value) == "number" and (scroll:GetVerticalScroll() or 0) ~= value then scrollTo(value) end
+    end)
+    -- Returns whether the page took the wheel (it does whenever it can scroll at all).
+    content.scrollWheel = function(delta)
+        if range() <= 0 then return false end
+        scrollTo((scroll:GetVerticalScroll() or 0) - delta * SCROLL_STEP)
+        return true
+    end
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(_, delta) content.scrollWheel(delta) end)
+    scroll:SetScript("OnSizeChanged", function() scroll:Layout() end)
+    scroll.content = content
+    scroll.empty = content:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    scroll.empty:SetPoint("TOPLEFT", 6, -6)
+    scroll.empty:SetText("No settings match.")
+    scroll.empty:Hide()
+    return scroll
+end
+
+local function putRowsBack()
+    for _, row in ipairs(search.moved) do
+        local content = row.searchTab.content
+        row:SetParent(content)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", content, "TOPLEFT", row.homeX, -row.homeY)
+    end
+    wipe(search.moved)
+end
+
+local function matchesAll(row, words)
+    for _, word in ipairs(words) do
+        if not string.find(row.searchText, word, 1, true) then return false end
+    end
+    return true
+end
+
+-- A tab's name over its results; clicking it opens that tab.
+local function searchHeader(index)
+    local header = search.headers[index]
+    if header then return header end
+    header = CreateFrame("Button", nil, window.searchPage.content)
+    header:SetSize(TABS_WIDTH - SCROLLBAR_WIDTH - 4, SEARCH_HEADER_HEIGHT)
+    header.text = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    header.text:SetPoint("BOTTOMLEFT", 6, 4)
+    local hint = header:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("LEFT", header.text, "RIGHT", 8, 0)
+    hint:SetText("open tab")
+    local highlight = header:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetAllPoints()
+    highlight:SetColorTexture(1, 1, 1, 0.05)
+    header:SetScript("OnClick", function(self)
+        window.searchBox:Clear()
+        selectTab(self.tab)
+    end)
+    search.headers[index] = header
+    return header
+end
+
+local function applySearch(text)
+    closeMenu()
+    putRowsBack()
+    for _, header in pairs(search.headers) do header:Hide() end -- (indexed by tab: may have holes)
+    local words = {}
+    for word in string.gmatch(string.lower(text or ""), "%S+") do table.insert(words, word) end
+    local page = window.searchPage
+    if #words == 0 then
+        if search.active then
+            search.active = false
+            page:Hide()
+            page.empty:Hide()
+            window.resetButton:Show()
+            selectTab(activeTab)
+        end
+        return
+    end
+    search.active = true
+    for _, tab in ipairs(tabs) do
+        tab.content:Hide()
+        tab.button.text:SetTextColor(0.6, 0.6, 0.6)
+        tab.button.underline:Hide()
+    end
+    window.resetButton:Hide() -- it would reset a tab that isn't showing
+    local content, y, found = page.content, 0, 0
+    for index, tab in ipairs(tabs) do
+        local header
+        for _, row in ipairs(tab.rows) do
+            if matchesAll(row, words) then
+                if not header then
+                    header = searchHeader(index)
+                    header.tab = tab
+                    header.text:SetText(tab.name)
+                    header:ClearAllPoints()
+                    header:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+                    header:Show()
+                    y = y + SEARCH_HEADER_HEIGHT
+                end
+                row:SetParent(content)
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+                table.insert(search.moved, row)
+                y = y + ROW_HEIGHT
+                found = found + 1
+            end
+        end
+    end
+    content:SetHeight(y + 4)
+    page.empty:SetShown(found == 0)
+    page:SetVerticalScroll(0)
+    page:Show()
+    page:Layout()
+end
+
+-- The search box in the title bar, right of the title.
+local function createSearchBox(anchor)
+    local box = CreateFrame("EditBox", nil, window, "BackdropTemplate")
+    box:SetSize(180, 22)
+    box:SetPoint("LEFT", anchor, "RIGHT", 18, 0)
+    setBackdrop(box, 0.13)
+    box:SetFontObject("GameFontHighlightSmall")
+    box:SetTextInsets(6, 22, 0, 0)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(60)
+    local placeholder = box:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    placeholder:SetPoint("LEFT", 6, 0)
+    placeholder:SetText("Search settings")
+    local clear = CreateFrame("Button", nil, box)
+    clear:SetSize(18, 18)
+    clear:SetPoint("RIGHT", -2, 0)
+    clear.text = clear:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    clear.text:SetPoint("CENTER")
+    clear.text:SetText("x")
+    clear:Hide()
+    local function update()
+        local text = box:GetText() or ""
+        placeholder:SetShown(text == "" and not box:HasFocus())
+        clear:SetShown(text ~= "")
+        applySearch(text)
+    end
+    function box:Clear()
+        self:SetText("")
+        self:ClearFocus()
+        update()
+    end
+    clear:SetScript("OnClick", function() box:Clear() end)
+    box:SetScript("OnTextChanged", update)
+    box:SetScript("OnEditFocusGained", function() placeholder:Hide() end)
+    box:SetScript("OnEditFocusLost", function() placeholder:SetShown((box:GetText() or "") == "") end)
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnEscapePressed", function(self) self:Clear() end)
+    window.searchBox = box
 end
 
 ---------------------------------------------------------------------------
@@ -850,9 +1073,12 @@ local function createWindow()
     window.divider:SetHeight(1)
 
     buildTabs()
+    window.searchPage = createSearchPage(area)
     layoutTabs()
     local reset = pushButton(area, "Reset this tab", 120, function() resetTab(activeTab) end)
     reset:SetPoint("BOTTOMRIGHT", -10, 10)
+    window.resetButton = reset
+    createSearchBox(title)
 
     window:SetScript("OnShow", function()
         for name, host in pairs(window.hosts) do ns.display.setPreview(name, host) end
@@ -861,6 +1087,7 @@ local function createWindow()
     end)
     window:SetScript("OnHide", function()
         stopSimulation()
+        window.searchBox:Clear() -- opens on the tabs again
         closeMenu()
         for name in pairs(window.hosts) do ns.display.setPreview(name, nil) end
     end)
