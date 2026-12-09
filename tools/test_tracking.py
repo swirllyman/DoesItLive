@@ -35,7 +35,8 @@ spells = {
     [774] = { "Rejuvenation", "Heals the target for 214 over 12 sec." },
     [139] = { "Renew", "Heals the target of 830 damage over 15 sec." },
     [8936] = { "Regrowth", "Heals a friendly target for 313 to 352 and another 300 over 21 sec." },
-    [18562] = { "Swiftmend", "Consumes a Rejuvenation or Regrowth effect on a friendly target to instantly heal them." },
+    [18562] = { "Swiftmend", "Instantly heals a target with an active Rejuvenation or Regrowth effect for an amount equal "
+        .. "to the full duration of the periodic effect of one of those spells." },
     [48438] = { "Wild Growth", "Heals the target and their party for 679 over 7 sec. Party members must be within 43.5 "
         .. "yards of target. The amount healed is applied quickly at first, and slows down as Wild Growth reaches its full duration." },
     [1822] = { "Rake", "Rake the target for 42 damage and an additional 85 damage over 9 sec." },
@@ -151,14 +152,14 @@ cast(774, "Pal Smith") expect("secret GUID", left("party1"), 214) expect("secret
 secretGuids = false
 clear()
 
--- Swiftmend uses the one ending first.
+-- Swiftmend doesn't use up a HoT on Forever.
 inCombat = true
 cast(8936, "Pal Smith") cast(774, "Pal Smith")
 expect("before Swiftmend", left("party1"), 514)
+local logLines = #DoesItLiveDB.log
 cast(18562, "Pal Smith")
-expect("after Swiftmend", left("party1"), 300)
-assert(logged("DROP Rejuvenation on Pal Smith: used by Swiftmend"), "Swiftmend not logged")
-cast(18562, "Joe Gg") expect("Swiftmend elsewhere", left("party1"), 300)
+expect("after Swiftmend", left("party1"), 514)
+for i = logLines + 1, #DoesItLiveDB.log do assert(not DoesItLiveDB.log[i]:find("DROP", 1, true), DoesItLiveDB.log[i]) end
 clear()
 
 -- Not a HoT of ours.
@@ -428,9 +429,9 @@ cast(139, "Joe Gg") expect("Renew doesn't bloom", left("player"), 214 + 120 + 83
 wait(3.5) expect("bloom stays to the end", left("player"), 161 + 120 + 664)
 wait(9) expect("bloomed with the last tick (Renew has one left)", left("player"), 166)
 cast(8936, "Pal Smith") expect("Regrowth + bloom", left("party1"), 300 + 120)
-cast(18562, "Pal Smith") expect("Swiftmend: no bloom", left("party1"), 0)
-cast(774, "Pal Smith") NS.db().countBloom = false expect("option off", left("party1"), 214)
-NS.db().countBloom = true expect("option on", left("party1"), 334)
+cast(18562, "Pal Smith") expect("Swiftmend keeps the bloom", left("party1"), 300 + 120)
+cast(774, "Pal Smith") NS.db().countBloom = false expect("option off", left("party1"), 214 + 300)
+NS.db().countBloom = true expect("option on", left("party1"), 334 + 420)
 clear()
 -- Out of combat a new Spirit is read.
 spirit = 150 fireEvent("UNIT_STATS", "player")

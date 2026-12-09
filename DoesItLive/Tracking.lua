@@ -18,12 +18,15 @@
 --   * Bloom (a Forever Restoration talent, 1 rank): a Rejuvenation or Regrowth that runs its full duration heals
 --     for 100% of your Spirit as it ends (50% when dispelled, which can't be seen in combat, so not counted). Counted
 --     as the HoT's last bit of healing while it runs, when you have the talent (talent tree, else the spell by name)
---     and Spirit was readable (out of combat; cached for combat). A Swiftmend or a recast ends it without a bloom.
+--     and Spirit was readable (out of combat; cached for combat). A recast ends it without a bloom.
 --     Unverified in-game: that the bloom heals exactly your Spirit (healing bonuses may change it).
 --   * besides HoTs on others (Settings.lua's groups): heals on yourself from draining spells, on your pet, from
 --     totems and Penance, and bandages, food and anything else of yours whose tooltip heals over time. Channels
 --     (Drain Life, Mend Pet, Health Funnel, Penance, bandages) end when the channel does; Healing Stream Totem lasts
 --     5 minutes, so only its next 10 seconds show, and it ends with the totem.
+--   * Swiftmend doesn't end anything: on Forever it heals without using up the Rejuvenation or Regrowth (its tooltip,
+--     "Instantly heals a target with an active Rejuvenation or Regrowth effect for an amount equal to the full
+--     duration...", doesn't say it consumes one, unlike Classic's; pelux, CurseForge 2026-12-09).
 -- Loaded after Probe.lua (logging and helpers).
 
 local _, ns = ...
@@ -117,8 +120,6 @@ end
 local FRONT_FIRST, FRONT_LAST = 1.3, 0.7 -- Wild Growth's first and last tick, in average ticks (assumed)
 -- A group member healed this long after a spreading HoT's cast was reached by it (its first tick).
 local SPREAD_FROM, SPREAD_TO = 0.5, 1.8
--- Swiftmend uses up one of these on its target. (Unverified on Forever.)
-local SWIFTMEND_USES = { ["Rejuvenation"] = true, ["Regrowth"] = true }
 -- The Bloom talent heals as these run out.
 local BLOOMS = { ["Rejuvenation"] = true, ["Regrowth"] = true }
 local BLOOM_TALENT = "Bloom"
@@ -468,24 +469,8 @@ function tracking.onCastSent(name, castGUID, spellID)
         if now - sent.at > SENT_SECONDS then sentCasts[guid] = nil end
     end
     local spell, desc = spellInfo(spellID)
-    if not spell or not (specFor(spell, desc) or spell == "Swiftmend") then return end
+    if not spell or not specFor(spell, desc) then return end
     sentCasts[castGUID] = castTarget(name)
-end
-
-local function onSwiftmend(sent)
-    local now, key, best = GetTime(), nil, nil
-    for _, candidate in ipairs({ sent.guidKey or false, sent.nameKey or false }) do
-        for name, hot in pairs(candidate and hotsByKey[candidate] or {}) do
-            if SWIFTMEND_USES[name] and (not best or hot.start + hot.duration < best.start + best.duration) then
-                key, best = candidate, hot
-            end
-        end
-    end
-    if best then
-        drop(key, best.name, "used by Swiftmend")
-    else
-        out("CAST Swiftmend on " .. sent.who .. ": no HoT known there at " .. string.format("%.1f", now))
-    end
 end
 
 function tracking.onCastSucceeded(castGUID, spellID)
@@ -493,10 +478,6 @@ function tracking.onCastSucceeded(castGUID, spellID)
     if not spell then return end
     local sent = castGUID and not isSecret(castGUID) and sentCasts[castGUID] or nil
     if sent then sentCasts[castGUID] = nil end
-    if spell == "Swiftmend" then
-        onSwiftmend(sent or castTarget(nil))
-        return
-    end
     local spec = specFor(spell, desc)
     if not spec then
         if locale.shouldLogUnread(spellID, desc) then
