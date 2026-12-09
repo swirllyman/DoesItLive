@@ -180,13 +180,50 @@ expect("reached the party member after its first tick", left("party1"), 553)
 expect("you after the first tick", left("player"), 553)
 assert(logged("SPREAD Wild Growth reached Pal Smith"), "spread not logged")
 wait(1) expect("second tick (116)", left("player"), 437)
-wait(5) expect("gone after 7 ticks", left("player"), 0) expect("party member too", left("party1"), 0)
+wait(5) expect("gone after 7 ticks", left("player"), 0)
+wait(1.5) expect("party member too (a tick of theirs was seen, so the last ones wait for theirs a little)", left("party1"), 0)
 -- Too late, an enemy target outside your group, a heal on someone outside it: none of them reach anyone.
 cast(48438, "Joe Gg") wait(2) fireEvent("UNIT_COMBAT", "party1", "HEAL", "", SECRET, 1) expect("too late", left("party1"), 0)
 friendlyTarget, names.target, guids.target = true, { "Far", "Away" }, "Player-3" -- a friend outside your party
 cast(48438, "Far Away") wait(1.1) fireEvent("UNIT_COMBAT", "party1", "HEAL", "", SECRET, 1)
 expect("outside your group", left("party1"), 0) expect("but on its target", left("target"), 679 - 126)
 friendlyTarget, names.target, guids.target = false, { "Mob" }, "Creature-9"
+clear()
+inCombat = true
+
+-- The real ticks: a heal on the unit about when a tick is due is that tick; it leaves the bar when it lands.
+local function heal(unit, flag) fireEvent("UNIT_COMBAT", unit, "HEAL", flag or "", SECRET, 1) end
+cast(774, "Pal Smith") -- due at +3, +6, +9, +12
+wait(2.6) heal("party1") heal("nameplate1") -- early, and the same heal through their nameplate
+expect("an early tick leaves the bar when it lands", left("party1"), 161)
+assert(logged("TICK Rejuvenation on Pal Smith: 1 of 4, -0.40s"), "tick not logged")
+wait(3.1) heal("party1") expect("second tick, on the new rhythm", left("party1"), 107)
+wait(3.1) expect("a late tick waits for its heal", left("party1"), 107)
+wait(0.2) heal("nameplate1") expect("third tick", left("party1"), 54)
+-- Dispelled: an aura change on them, then the next tick doesn't land. Dropped right away.
+wait(1) fireEvent("UNIT_AURA", "party1", {})
+wait(2.6) expect("last tick still due", left("party1"), 54)
+wait(0.6) expect("dropped when its tick didn't land", left("party1"), 0)
+assert(logged("DROP Rejuvenation on Pal Smith: tick 4 didn't land (dispelled?)"), "dispel not logged")
+-- No aura change: a missed tick keeps it (a heal that didn't fire, or wasn't ours to see).
+cast(139, "Pal Smith") wait(3) heal("party1") expect("Renew ticked", left("party1"), 664)
+wait(4.2) expect("missed tick, no aura change: kept", left("party1"), 498)
+assert(logged("TICK Renew on Pal Smith: 2 of 5 not seen (no aura change), kept"), "kept tick not logged")
+-- Out of sight: kept too.
+visible.party1, visible.nameplate1 = false, false
+fireEvent("UNIT_AURA", "party1", {}) wait(3) expect("out of sight: kept", left("party1"), 332)
+visible.party1, visible.nameplate1 = true, true
+-- Never a tick seen (a heal at full health that fires nothing?): it keeps to the clock.
+clear() inCombat = true
+cast(774, "Joe Gg") wait(1) fireEvent("UNIT_AURA", "player", {}) wait(5.5) expect("on the clock", left("player"), 107)
+-- Two HoTs ticking at once are two heals, through each token.
+cast(8936, "Pal Smith") cast(774, "Pal Smith") wait(3)
+heal("party1") heal("party1") heal("nameplate1") heal("nameplate1")
+local regrowthTicks = 0
+for _, line in ipairs(DoesItLiveDB.log) do if line:find("TICK Regrowth on Pal Smith: 1 of 7", 1, true) then regrowthTicks = regrowthTicks + 1 end end
+expect("both ticked", left("party1"), 418)
+assert(logged("TICK Regrowth on Pal Smith: 1 of 7") and logged("TICK Rejuvenation on Pal Smith: 1 of 4"), "two ticks at once")
+expect("Regrowth's tick counted once", regrowthTicks, 1)
 clear()
 inCombat = true
 
