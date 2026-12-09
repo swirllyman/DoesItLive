@@ -7,7 +7,12 @@
 --   * how much: the spell's tooltip. It already includes bonus healing (checked against the damage meter on
 --     2026-11-22: Rejuvenation 214 in the tooltip, 215 healed; Regrowth 313-352 + 300, 624 healed)
 --   * when it ticks: every 3 seconds from the cast (Rejuvenation and Regrowth seen in the log; Renew and Riptide
---     assumed). Crits aren't counted.
+--     assumed). Crits aren't counted, unless "Count crits" is on (`countCrits`, off by default; pelux's idea): then
+--     a HoT's ticks still to come are multiplied by 1 + crit rate x 0.5 (HoT crits heal 1.5x: Rejuvenation 214, with
+--     a crit tick 241, in the probe). The rate is learned per spell from its ticks' UNIT_COMBAT flag (`CRITICAL`,
+--     readable) in DoesItLiveDB.crits (ticks, crits; halved past 200), pulled toward the character sheet's best spell
+--     crit chance (read out of combat, kept for combat) as if that were CRIT_PRIOR_TICKS ticks. Only your aura HoTs.
+--     Unverified in-game: that HoT ticks' crit flag reads in combat (it did out of combat and on the probe's heals).
 --   * the real ticks (pelux's idea, from their own HoT addon): UNIT_COMBAT reports each HEAL on a unit with a unit
 --     token (amount secret, timing readable). A heal within TICK_WINDOW of one of your HoT's ticks there is that tick:
 --     the tick leaves the bar when it lands (not on the clock), and the HoT's rhythm moves to it. Once a HoT has had a
@@ -137,6 +142,9 @@ local SPIRIT = 5 -- UnitStat index
 local TICK_WINDOW = 0.7        -- a heal on the unit this close to one of your HoT's ticks is that tick
 local MISS_GRACE = 0.3         -- and a tick not seen this much past that window didn't land
 local AURA_AFTER_TICK = 0.2    -- an aura change this long after the last tick seen can be the HoT leaving
+local CRIT_MULTIPLIER = 1.5    -- a HoT's crit tick, in normal ticks
+local CRIT_PRIOR_TICKS = 10    -- the character sheet's crit chance weighs as much as this many ticks seen
+local CRIT_HALVE_AT = 200      -- past this many ticks a spell's crit counts are halved (newer ticks weigh more)
 local SENT_SECONDS = 15        -- how long a sent cast waits for its SUCCEEDED
 local AURA_GRACE_SECONDS = 1.5 -- a new HoT's aura may show up this much later than its cast
 local EXPIRY_TOLERANCE = 0.5   -- an aura's expiration this far off moves the HoT
@@ -340,9 +348,56 @@ local function ticksLeftOf(hot, now)
     return sum
 end
 
--- Healing a HoT still has to do: its ticks, plus the Bloom talent's heal as it ends (with the last tick).
+-- Crits: the character sheet's crit chance (out of combat), and each spell's ticks and crits seen.
+local crit = { sheet = nil }
+tracking.critState = crit
+
+function tracking.updateCritChance()
+    if ns.inCombat() or type(GetSpellCritChance) ~= "function" then return end
+    local best
+    for school = 2, 7 do -- Holy .. Arcane
+        local chance = plainCall(GetSpellCritChance, school)
+        if type(chance) == "number" and chance >= 0 and (not best or chance > best) then best = chance end
+    end
+    if best then crit.sheet = math.min(best, 100) / 100 end
+end
+
+local function critCounts()
+    local db = ns.db and ns.db()
+    if type(db) ~= "table" then return nil end
+    if type(db.crits) ~= "table" then db.crits = {} end
+    return db.crits
+end
+
+-- How often a spell's ticks crit: those seen, plus the sheet's chance as CRIT_PRIOR_TICKS ticks.
+function tracking.critRate(name)
+    local counts = critCounts()
+    local seen = counts and counts[name]
+    local ticks, crits = seen and seen[1] or 0, seen and seen[2] or 0
+    return (crits + (crit.sheet or 0) * CRIT_PRIOR_TICKS) / (ticks + CRIT_PRIOR_TICKS)
+end
+
+-- What a HoT's ticks to come are multiplied by: 1, or with "Count crits" on, its average with crits.
+local function critFactor(hot)
+    if not hot.synced or hot.generic or ns.setting("countCrits") ~= true then return 1 end
+    return 1 + tracking.critRate(hot.name) * (CRIT_MULTIPLIER - 1)
+end
+
+-- A tick of one of your HoTs landed (Ticks below): count whether it crit, when that's readable.
+function tracking.onTick(hot, flag)
+    if hot.generic or isSecret(flag) or (flag ~= nil and type(flag) ~= "string") then return end
+    local counts = critCounts()
+    if not counts then return end
+    local seen = counts[hot.name] or { 0, 0 }
+    seen[1], seen[2] = seen[1] + 1, seen[2] + (flag == "CRITICAL" and 1 or 0)
+    if seen[1] > CRIT_HALVE_AT then seen[1], seen[2] = seen[1] / 2, seen[2] / 2 end
+    counts[hot.name] = seen
+end
+
+-- Healing a HoT still has to do: its ticks (with their crits, when counted), plus the Bloom talent's heal as it ends
+-- (with the last tick).
 local function remainingOf(hot, now)
-    local left = ticksLeftOf(hot, now)
+    local left = ticksLeftOf(hot, now) * critFactor(hot)
     if bloom.known and now < hot.start + hot.duration then left = left + tracking.bloomAmount(hot.name) end
     return left
 end
@@ -400,7 +455,7 @@ local function newHot(spellID, name, desc, who)
     -- synced: its ticks are matched to the unit's heals (an aura of yours, on whoever the cast was on)
     return { spellID = spellID, name = name, who = who, total = total, duration = seconds, interval = interval,
         ticks = ticks, perTick = total / ticks, start = GetTime(), castAt = GetTime(), frontLoaded = spec.frontLoaded,
-        channel = spec.channel, window = spec.window, noAura = spec.aura == false,
+        channel = spec.channel, window = spec.window, noAura = spec.aura == false, generic = spec.generic,
         synced = spec.aura ~= false and not spec.channel and not spec.window and not spec.on,
         seen = {}, matched = 0, judged = 0 } -- ticks seen (by number), how many, the last one judged
 end
@@ -447,9 +502,10 @@ function tracking.list()
     local lines, now = {}, GetTime()
     for _, hots in pairs(hotsByKey) do
         for name, hot in pairs(hots) do
-            local bloomed = tracking.bloomAmount(name)
-            lines[#lines + 1] = string.format("%s on %s: %d left (%d of %d ticks of %.1f%s), %.1fs", name, hot.who,
+            local bloomed, crits = tracking.bloomAmount(name), critFactor(hot)
+            lines[#lines + 1] = string.format("%s on %s: %d left (%d of %d ticks of %.1f%s%s), %.1fs", name, hot.who,
                 remainingOf(hot, now), remainingTicks(hot, now), hot.ticks, hot.perTick,
+                crits > 1 and string.format(", crits x%.3f", crits) or "",
                 bloomed > 0 and string.format(", bloom %d", bloomed) or "", hot.start + hot.duration - now)
         end
     end
@@ -655,7 +711,7 @@ local function matchTick(unit, flag)
     best.matched = best.matched + 1
     best.lastTickAt = now
     best.start = best.start + bestOff -- its rhythm follows the real ticks
-    if tracking.onTick then tracking.onTick(best, flag) end
+    tracking.onTick(best, flag)
     out(string.format("TICK %s on %s: %d of %d, %+.2fs", best.name, best.who, bestTick, best.ticks, bestOff))
     if ns.display then ns.display.refresh() end
 end
@@ -923,7 +979,10 @@ events:SetScript("OnEvent", function(_, event, unit, ...)
         elseif event == "PLAYER_TOTEM_UPDATE" then
             tracking.onTotemUpdate()
         elseif event == "UNIT_STATS" then
-            if unit == "player" then tracking.updateBloom() end
+            if unit == "player" then
+                tracking.updateBloom()
+                tracking.updateCritChance()
+            end
         elseif event == "SPELLS_CHANGED" or event == "PLAYER_TALENT_UPDATE" or event == "CHARACTER_POINTS_CHANGED"
             or event == "TRAIT_CONFIG_UPDATED" then
             tracking.updateBloom()
@@ -939,6 +998,7 @@ events:SetScript("OnEvent", function(_, event, unit, ...)
         else
             if event == "PLAYER_ENTERING_WORLD" then tracking.addClientNames() end
             tracking.updateBloom()
+            tracking.updateCritChance()
             tracking.checkUnit("player")
             tracking.housekeep()
         end

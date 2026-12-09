@@ -225,6 +225,25 @@ expect("both ticked", left("party1"), 418)
 assert(logged("TICK Regrowth on Pal Smith: 1 of 7") and logged("TICK Rejuvenation on Pal Smith: 1 of 4"), "two ticks at once")
 expect("Regrowth's tick counted once", regrowthTicks, 1)
 clear()
+
+-- Count crits (off by default): the character sheet's chance at first, then what the ticks show.
+function GetSpellCritChance(school) return school == 4 and 10 or 5 end
+NS.db().crits = nil
+fireEvent("PLAYER_REGEN_ENABLED")
+inCombat = true
+cast(774, "Pal Smith") expect("crits off", left("party1"), 214)
+NS.db().countCrits = true expect("10% from the sheet: x1.05", left("party1"), 225)
+for i = 1, 10 do
+    wait(3) heal("party1", i % 2 == 0 and "CRITICAL" or "")
+    if i % 4 == 0 then cast(774, "Pal Smith") end
+end
+expect("ten ticks seen, five crits", NS.db().crits.Rejuvenation[1] .. "/" .. NS.db().crits.Rejuvenation[2], "10/5")
+cast(774, "Pal Smith") expect("(5 + 1) / 20 = 30%: x1.15", left("party1"), 246)
+wait(3) heal("party1", SECRET) expect("a secret flag isn't counted", NS.db().crits.Rejuvenation[1], 10)
+cast(139, "Pal Smith") expect("Renew: the sheet alone (160.5 x 1.15 + 830 x 1.05)", left("party1"), 1056)
+NS.db().countCrits = false expect("off again", left("party1"), 161 + 830)
+NS.db().crits = nil
+clear()
 inCombat = true
 
 -- In combat auras can't be read: the HoT stays. Out of combat a HoT whose aura is gone is dropped.

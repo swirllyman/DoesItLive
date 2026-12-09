@@ -18,7 +18,14 @@ The bars follow your HoTs (Rejuvenation, Regrowth, Renew, Riptide), with an opti
 talent (Forever, Restoration, 1 rank: Rejuvenation and Regrowth heal for 100% of your Spirit when they run their full
 duration, 50% when dispelled) adds Spirit to each one's remaining heal until it ends (`tracking.updateBloom`: talent
 from `GetTalentInfo`, else `IsPlayerSpell` on the spell found by name; Spirit from `UnitStat` out of combat, cached for
-combat; `BLOOM` log line). Unverified in-game: the talent lookup and that the bloom heals exactly your Spirit. Verified
+combat; `BLOOM` log line). Unverified in-game: the talent lookup and that the bloom heals exactly your Spirit.
+From pelux's suggestions (CurseForge, 2026-12-09; their own HoT addon did the first two): HoTs follow their real ticks
+(`UNIT_COMBAT` heals on the unit within 0.7 s of a tick: the tick leaves the bar when it lands, the rhythm moves to it;
+`TICK` log lines) and are dropped when a tick doesn't land after one was seen, with the unit in sight and an aura change
+on it since (`tick N didn't land (dispelled?)`); "Count crits (average)" under What to track (`countCrits`, off:
+ticks to come x 1 + rate x 0.5, the rate per spell from the ticks' `CRITICAL` flag in `DoesItLiveDB.crits`, pulled
+toward the sheet's spell crit chance); Swiftmend no longer ends a HoT (Forever's tooltip doesn't consume one).
+Unverified in-game: all three, and whether a heal at full health fires `UNIT_COMBAT`. Verified
 in-game: the bars on the player frame, friendly target frame and personal resource display, and the tracking (Joe,
 2026-11-22: "looks like it's working"). **Not** yet verified in-game: friendly nameplates (name-only plates have no
 bar to draw on: `nameplateShowOnlyNameForFriendlyPlayerUnits`), the options window and the bar options (fill
@@ -71,7 +78,8 @@ in math). DoesItDie's CLAUDE.md has the verified table for enemies. The rules th
   MEDIUM/1001 (verified in-game: above LOW/1001, the player frame's whole tree, it didn't show), never the bar's own
   level plus something, and give each of our frames its own level. Blizzard's Forever UI source: the `forever` branch of `Gethe/wow-ui-source`.
 - Estimate HoTs from casts (`UNIT_SPELLCAST_SENT/SUCCEEDED`, target by the sent name, decided at SENT) and tooltips
-  (`C_Spell.GetSpellDescription`, nothing added), corrected from auras out of combat. Right after a recast the aura
+  (`C_Spell.GetSpellDescription`, nothing added), corrected from auras out of combat and timed by the real ticks
+  (`UNIT_COMBAT` HEAL on the unit; one heal comes once per unit token showing it, so count per token). Right after a recast the aura
   list can still hold the old aura: don't move a HoT back on that.
 - Registering `COMBAT_LOG_EVENT_UNFILTERED` is forbidden (blocked action popup).
 - Guard every value that might be secret with `isSecret()` before comparing or indexing with it.

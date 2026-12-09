@@ -794,6 +794,10 @@ local function buildTabs()
             track:checkbox("countBloom", "    Bloom talent", { layout = CHECK_LAYOUT, enabledIf = on,
                 tooltip = "Restoration talent: Rejuvenation and Regrowth heal for your Spirit when they run out. Counted "
                     .. "as their last bit of healing when you have the talent. Your Spirit is read out of combat." })
+            track:checkbox("countCrits", "    Count crits (average)", { layout = CHECK_LAYOUT, enabledIf = on,
+                tooltip = "Off: the heal shown is what your HoTs heal without crits, so they never fall short of it. On: "
+                    .. "each HoT's usual crits are added as an average, learned from how often its ticks crit (your "
+                    .. "character sheet's crit chance until it has seen a few)." })
         end
     end
     local columnOf = { Others = 1, Self = 1, Pet = 2, Group = 2, Items = 2 }
