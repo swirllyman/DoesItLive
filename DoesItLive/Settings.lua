@@ -12,6 +12,7 @@ ns.DEFAULTS = {
     -- Which HoTs
     -- (catX and spellX for every category and spell below are added after this table)
     countBloom = true, -- the Bloom talent's heal as Rejuvenation and Regrowth run out (when you have it)
+    countCrits = false, -- HoTs' usual crits, as an average (Tracking.lua's crit rates)
     -- Heal fill
     healColor = "teal", healOpacity = 25, fillTexture = "flat",
     hotColors = "bySpell", segmentDividers = true,

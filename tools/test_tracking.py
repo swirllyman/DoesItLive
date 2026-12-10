@@ -35,7 +35,8 @@ spells = {
     [774] = { "Rejuvenation", "Heals the target for 214 over 12 sec." },
     [139] = { "Renew", "Heals the target of 830 damage over 15 sec." },
     [8936] = { "Regrowth", "Heals a friendly target for 313 to 352 and another 300 over 21 sec." },
-    [18562] = { "Swiftmend", "Consumes a Rejuvenation or Regrowth effect on a friendly target to instantly heal them." },
+    [18562] = { "Swiftmend", "Instantly heals a target with an active Rejuvenation or Regrowth effect for an amount equal "
+        .. "to the full duration of the periodic effect of one of those spells." },
     [48438] = { "Wild Growth", "Heals the target and their party for 679 over 7 sec. Party members must be within 43.5 "
         .. "yards of target. The amount healed is applied quickly at first, and slows down as Wild Growth reaches its full duration." },
     [1822] = { "Rake", "Rake the target for 42 damage and an additional 85 damage over 9 sec." },
@@ -151,14 +152,14 @@ cast(774, "Pal Smith") expect("secret GUID", left("party1"), 214) expect("secret
 secretGuids = false
 clear()
 
--- Swiftmend uses the one ending first.
+-- Swiftmend doesn't use up a HoT on Forever.
 inCombat = true
 cast(8936, "Pal Smith") cast(774, "Pal Smith")
 expect("before Swiftmend", left("party1"), 514)
+local logLines = #DoesItLiveDB.log
 cast(18562, "Pal Smith")
-expect("after Swiftmend", left("party1"), 300)
-assert(logged("DROP Rejuvenation on Pal Smith: used by Swiftmend"), "Swiftmend not logged")
-cast(18562, "Joe Gg") expect("Swiftmend elsewhere", left("party1"), 300)
+expect("after Swiftmend", left("party1"), 514)
+for i = logLines + 1, #DoesItLiveDB.log do assert(not DoesItLiveDB.log[i]:find("DROP", 1, true), DoesItLiveDB.log[i]) end
 clear()
 
 -- Not a HoT of ours.
@@ -179,13 +180,91 @@ expect("reached the party member after its first tick", left("party1"), 553)
 expect("you after the first tick", left("player"), 553)
 assert(logged("SPREAD Wild Growth reached Pal Smith"), "spread not logged")
 wait(1) expect("second tick (116)", left("player"), 437)
-wait(5) expect("gone after 7 ticks", left("player"), 0) expect("party member too", left("party1"), 0)
+wait(5) expect("gone after 7 ticks", left("player"), 0)
+wait(1.5) expect("party member too (a tick of theirs was seen, so the last ones wait for theirs a little)", left("party1"), 0)
 -- Too late, an enemy target outside your group, a heal on someone outside it: none of them reach anyone.
 cast(48438, "Joe Gg") wait(2) fireEvent("UNIT_COMBAT", "party1", "HEAL", "", SECRET, 1) expect("too late", left("party1"), 0)
 friendlyTarget, names.target, guids.target = true, { "Far", "Away" }, "Player-3" -- a friend outside your party
 cast(48438, "Far Away") wait(1.1) fireEvent("UNIT_COMBAT", "party1", "HEAL", "", SECRET, 1)
 expect("outside your group", left("party1"), 0) expect("but on its target", left("target"), 679 - 126)
 friendlyTarget, names.target, guids.target = false, { "Mob" }, "Creature-9"
+clear()
+inCombat = true
+
+-- The real ticks: a heal on the unit about when a tick is due is that tick; it leaves the bar when it lands.
+local function heal(unit, flag) fireEvent("UNIT_COMBAT", unit, "HEAL", flag or "", SECRET, 1) end
+cast(774, "Pal Smith") -- due at +3, +6, +9, +12
+wait(2.6) heal("party1") heal("nameplate1") -- early, and the same heal through their nameplate
+expect("an early tick leaves the bar when it lands", left("party1"), 161)
+assert(logged("TICK Rejuvenation on Pal Smith: 1 of 4, -0.40s"), "tick not logged")
+wait(3.1) heal("party1") expect("second tick, on the new rhythm", left("party1"), 107)
+wait(3.1) expect("a late tick waits for its heal", left("party1"), 107)
+wait(0.2) heal("nameplate1") expect("third tick", left("party1"), 54)
+-- Dispelled: an aura change on them, then the next tick doesn't land. Dropped right away.
+wait(1) fireEvent("UNIT_AURA", "party1", {})
+wait(2.6) expect("last tick still due", left("party1"), 54)
+wait(0.6) expect("dropped when its tick didn't land", left("party1"), 0)
+assert(logged("DROP Rejuvenation on Pal Smith: tick 4 didn't land (dispelled?)"), "dispel not logged")
+-- No aura change: a missed tick keeps it (a heal that didn't fire, or wasn't ours to see).
+cast(139, "Pal Smith") wait(3) heal("party1") expect("Renew ticked", left("party1"), 664)
+wait(4.2) expect("missed tick, no aura change: kept", left("party1"), 498)
+assert(logged("TICK Renew on Pal Smith: 2 of 5 not seen (no aura change), kept"), "kept tick not logged")
+-- Out of sight: kept too.
+visible.party1, visible.nameplate1 = false, false
+fireEvent("UNIT_AURA", "party1", {}) wait(3) expect("out of sight: kept", left("party1"), 332)
+visible.party1, visible.nameplate1 = true, true
+-- Never a tick seen (a heal at full health that fires nothing?): it keeps to the clock.
+clear() inCombat = true
+cast(774, "Joe Gg") wait(1) fireEvent("UNIT_AURA", "player", {}) wait(5.5) expect("on the clock", left("player"), 107)
+-- Two HoTs ticking at once are two heals, through each token.
+cast(8936, "Pal Smith") cast(774, "Pal Smith") wait(3)
+heal("party1") heal("party1") heal("nameplate1") heal("nameplate1")
+local regrowthTicks = 0
+for _, line in ipairs(DoesItLiveDB.log) do if line:find("TICK Regrowth on Pal Smith: 1 of 7", 1, true) then regrowthTicks = regrowthTicks + 1 end end
+expect("both ticked", left("party1"), 418)
+assert(logged("TICK Regrowth on Pal Smith: 1 of 7") and logged("TICK Rejuvenation on Pal Smith: 1 of 4"), "two ticks at once")
+expect("Regrowth's tick counted once", regrowthTicks, 1)
+clear()
+
+-- Count crits (off by default): the character sheet's chance at first, then what the ticks show.
+function GetSpellCritChance(school) return school == 4 and 10 or 5 end
+NS.db().crits = nil
+fireEvent("PLAYER_REGEN_ENABLED")
+inCombat = true
+cast(774, "Pal Smith") expect("crits off", left("party1"), 214)
+NS.db().countCrits = true expect("10% from the sheet: x1.05", left("party1"), 225)
+for i = 1, 10 do
+    wait(3) heal("party1", i % 2 == 0 and "CRITICAL" or "")
+    if i % 4 == 0 then cast(774, "Pal Smith") end
+end
+expect("ten ticks seen, five crits", NS.db().crits.Rejuvenation[1] .. "/" .. NS.db().crits.Rejuvenation[2], "10/5")
+cast(774, "Pal Smith") expect("(5 + 1) / 20 = 30%: x1.15", left("party1"), 246)
+wait(3) heal("party1", SECRET) expect("a secret flag isn't counted", NS.db().crits.Rejuvenation[1], 10)
+cast(139, "Pal Smith") expect("Renew: the sheet alone (160.5 x 1.15 + 830 x 1.05)", left("party1"), 1056)
+NS.db().countCrits = false expect("off again", left("party1"), 161 + 830)
+clear() inCombat = true
+-- Two HoTs ticking a few tenths apart: once their rhythms are seen, each heal goes to the one due right then, and a
+-- heal far off a seen rhythm doesn't teach a crit.
+NS.db().crits = nil
+cast(774, "Pal Smith") wait(0.4) cast(8936, "Pal Smith") -- Rejuvenation due at +3, +6...; Regrowth at +3.4, +6.4...
+wait(2.6) heal("party1") wait(0.4) heal("party1")
+local function lastTick(name)
+    for i = #DoesItLiveDB.log, 1, -1 do
+        local line = DoesItLiveDB.log[i]
+        if line:find("TICK " .. name .. " on Pal Smith", 1, true) then return line end
+    end
+    return ""
+end
+assert(lastTick("Rejuvenation"):find("1 of 4, .0.00s %(unsure%)$"), "first tick with another due: unsure")
+assert(lastTick("Regrowth"):find("1 of 7, .0.00s$"), "Regrowth's first tick")
+wait(2.8) heal("party1", "CRITICAL") -- Rejuvenation's, 0.2 s late; Regrowth is due in 0.2 s
+assert(lastTick("Rejuvenation"):find("2 of 4, %+0.20s$"), "the late heal goes to the HoT due on its rhythm")
+expect("its crit counted", NS.db().crits.Rejuvenation[2], 1)
+wait(0.2) heal("party1") assert(lastTick("Regrowth"):find("2 of 7, .0.00s$"), "Regrowth's own")
+wait(2.3) heal("party1", "CRITICAL") -- 0.5 s early for Regrowth, Rejuvenation's tick 3 already 0.3 s past
+expect("a heal far off the rhythm teaches no crit", (NS.db().crits.Regrowth or { 0, 0 })[2], 0)
+NS.db().crits = nil
+NS.db().crits = nil
 clear()
 inCombat = true
 
@@ -428,9 +507,9 @@ cast(139, "Joe Gg") expect("Renew doesn't bloom", left("player"), 214 + 120 + 83
 wait(3.5) expect("bloom stays to the end", left("player"), 161 + 120 + 664)
 wait(9) expect("bloomed with the last tick (Renew has one left)", left("player"), 166)
 cast(8936, "Pal Smith") expect("Regrowth + bloom", left("party1"), 300 + 120)
-cast(18562, "Pal Smith") expect("Swiftmend: no bloom", left("party1"), 0)
-cast(774, "Pal Smith") NS.db().countBloom = false expect("option off", left("party1"), 214)
-NS.db().countBloom = true expect("option on", left("party1"), 334)
+cast(18562, "Pal Smith") expect("Swiftmend keeps the bloom", left("party1"), 300 + 120)
+cast(774, "Pal Smith") NS.db().countBloom = false expect("option off", left("party1"), 214 + 300)
+NS.db().countBloom = true expect("option on", left("party1"), 334 + 420)
 clear()
 -- Out of combat a new Spirit is read.
 spirit = 150 fireEvent("UNIT_STATS", "player")
