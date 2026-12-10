@@ -320,6 +320,26 @@ def main():
     cmd("bar 300") tick(1.1)
     rawset(playerBar, "GetReverseFill", nil)
     tick(1.1) cmd("bar")
+    -- BetterBlizzFrames' Big Healthbars on the player frame: Blizzard's own bar, grown past its container (issue #13).
+    -- Clipped to the bar under BBF's mask while they're on, to the container when they're off.
+    local playerArea = PlayerFrame.PlayerFrameContent.PlayerFrameContentMain.HealthBarsContainer
+    local function playerRootOver()
+        for _, f in ipairs(allFrames) do
+            if (f.over == playerArea or f.over == playerBar) and f._parent == UIParent then return f.over end
+        end
+        error("no player widget")
+    end
+    local bigOn = true
+    BBF = { HealthBar = function(frame) return frame.PlayerFrameContent and playerBar or nil end,
+            HealthBarMask = function() return nil end,
+            BigPlayerHealthbar = function() return bigOn end }
+    cmd("bar 300") tick(1.1)
+    assert(playerRootOver() == playerBar, "Big Healthbars: not clipped to the bar")
+    bigOn = false tick(1.1)
+    assert(playerRootOver() == playerArea, "Blizzard's bar: not clipped to its container")
+    BBF.BigPlayerHealthbar = function() error("changed API") end tick(1.1)
+    assert(playerRootOver() == playerArea, "BBF error: not back on the container")
+    BBF = nil cmd("bar")
     -- The options window: open it, press every button, slider and menu entry in it, simulate, close it.
     assert(#categories == 1 and categories[1].name == "DoesItLive", "no Options > AddOns page")
     local before = #allFrames

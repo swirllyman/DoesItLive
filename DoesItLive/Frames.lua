@@ -142,7 +142,8 @@ end
 
 -- BetterBlizzFrames' bigger health bars aren't Blizzard's bar resized: Blizzard's goes invisible (alpha 0, same
 -- size) and an unnamed bar of its own draws in its place. BBF.HealthBar gives that bar while it's active, else
--- Blizzard's. Nil without BetterBlizzFrames.
+-- Blizzard's (also with Big Healthbars on the player frame, which resize Blizzard's bar: see Display.lua). Nil without
+-- BetterBlizzFrames.
 function ns.betterBlizzHealthBar(unitFrame)
     if not unitFrame or type(BBF) ~= "table" or type(BBF.HealthBar) ~= "function" then return nil end
     local ok, bar = pcall(BBF.HealthBar, unitFrame)

@@ -1,5 +1,10 @@
 # DoesItLive
 
+## Unreleased
+
+- **Fix:** with BetterBlizzFrames' Big Healthbars on, the heal on the player frame filled only the bottom part of
+  the health bar. It now covers the bar's full height, as on the target frame. Thanks to skyechuu for the report.
+
 ## v0.3.0
 
 - **Other client languages:** your HoTs are now tracked on German, French, Spanish, Brazilian Portuguese, Russian,
