@@ -140,7 +140,7 @@ function ns.knownFocusFrame()
     end
 end
 
--- BetterBlizzFrames' bigger health bars aren't Blizzard's bar resized: Blizzard's goes invisible (alpha 0, same
+-- Most of BetterBlizzFrames' bigger health bars aren't Blizzard's bar resized: Blizzard's goes invisible (alpha 0, same
 -- size) and an unnamed bar of its own draws in its place. BBF.HealthBar gives that bar while it's active, else
 -- Blizzard's (also with Big Healthbars on the player frame, which resize Blizzard's bar: see Display.lua). Nil without
 -- BetterBlizzFrames.
