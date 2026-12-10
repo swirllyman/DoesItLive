@@ -21,11 +21,13 @@ from `GetTalentInfo`, else `IsPlayerSpell` on the spell found by name; Spirit fr
 combat; `BLOOM` log line). Unverified in-game: the talent lookup and that the bloom heals exactly your Spirit.
 From pelux's suggestions (CurseForge, 2026-12-09; their own HoT addon did the first two): HoTs follow their real ticks
 (`UNIT_COMBAT` heals on the unit within 0.7 s of a tick: the tick leaves the bar when it lands, the rhythm moves to it;
-`TICK` log lines) and are dropped when a tick doesn't land after one was seen, with the unit in sight and an aura change
+`TICK` log lines; a HoT with ticks seen and due within 0.25 s goes first, and only such a match, or a first tick with
+no other HoT due, counts toward crits: `(unsure)` otherwise) and are dropped when a tick doesn't land after one was seen, with the unit in sight and an aura change
 on it since (`tick N didn't land (dispelled?)`); "Count crits (average)" under What to track (`countCrits`, off:
 ticks to come x 1 + rate x 0.5, the rate per spell from the ticks' `CRITICAL` flag in `DoesItLiveDB.crits`, pulled
 toward the sheet's spell crit chance); Swiftmend no longer ends a HoT (Forever's tooltip doesn't consume one).
-Unverified in-game: all three, and whether a heal at full health fires `UNIT_COMBAT`. Verified
+Tested in game by PeluxGit (PR #12, 2026-12-10): Swiftmend, the crit formula, ticks seen at full health (no early
+drops); seen ticks land within 0.06 s of their rhythm. Not yet: a dispel. Verified
 in-game: the bars on the player frame, friendly target frame and personal resource display, and the tracking (Joe,
 2026-11-22: "looks like it's working"). **Not** yet verified in-game: friendly nameplates (name-only plates have no
 bar to draw on: `nameplateShowOnlyNameForFriendlyPlayerUnits`), the options window and the bar options (fill

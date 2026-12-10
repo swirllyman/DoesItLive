@@ -282,21 +282,36 @@ end
 -- Q8: UNIT_AURA payloads on friendly units
 ---------------------------------------------------------------------------
 
+-- A table addon code may read: not secret, and canaccesstable says so (in combat a table can pass isSecret and still
+-- error on #t: "attempt to get length of a secret table value", PeluxGit on PR #12, 2026-12-10).
+local function readableTable(v)
+    if isSecret(v) or type(v) ~= "table" then return false end
+    if type(canaccesstable) ~= "function" then return true end
+    local ok, allowed = pcall(canaccesstable, v)
+    return ok and allowed == true
+end
+
 local function onUnitAura(unit, info)
     local okA, assist = pcall(UnitCanAssist, "player", unit)
     if not (okA and assist == true) then return end
     if not limited("aura") then return end
-    if type(info) ~= "table" or isSecret(info) then
+    if not readableTable(info) then
         out("UNIT_AURA " .. tostring(unit) .. " info=" .. probe(info))
         return
     end
+    -- How many entries a list holds: "0" when there's none, "secret" when it can't be read.
+    local function count(list)
+        if list == nil then return "0" end
+        if not readableTable(list) then return "secret" end
+        return probe(#list)
+    end
     local ok, err = pcall(function()
         local added = info.addedAuras
-        local first = type(added) == "table" and not isSecret(added) and added[1] or nil
+        local first = readableTable(added) and added[1] or nil
+        if not readableTable(first) then first = nil end
         out(string.format("UNIT_AURA %s full=%s added=%s removed=%s updated=%s first: %s id=%s src=%s exp=%s",
-            tostring(unit), probe(info.isFullUpdate), type(added) == "table" and probe(#added) or "0",
-            type(info.removedAuraInstanceIDs) == "table" and probe(#info.removedAuraInstanceIDs) or "0",
-            type(info.updatedAuraInstanceIDs) == "table" and probe(#info.updatedAuraInstanceIDs) or "0",
+            tostring(unit), probe(info.isFullUpdate), count(added), count(info.removedAuraInstanceIDs),
+            count(info.updatedAuraInstanceIDs),
             first and probe(first.name) or "-", first and probe(first.spellId) or "-",
             first and probe(first.sourceUnit) or "-", first and probe(first.expirationTime) or "-"))
     end)
@@ -329,13 +344,6 @@ end
 ---------------------------------------------------------------------------
 -- Q10: the damage meter's healing totals after combat (learning tick sizes, and whether overheal is counted)
 ---------------------------------------------------------------------------
-
-local function readableTable(v)
-    if isSecret(v) or type(v) ~= "table" then return false end
-    if type(canaccesstable) ~= "function" then return true end
-    local ok, allowed = pcall(canaccesstable, v)
-    return ok and allowed == true
-end
 
 local function describeRow(row)
     local parts = {}

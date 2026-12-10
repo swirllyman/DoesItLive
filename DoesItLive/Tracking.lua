@@ -141,6 +141,7 @@ local SPIRIT = 5 -- UnitStat index
 
 local TICK_WINDOW = 0.7        -- a heal on the unit this close to one of your HoT's ticks is that tick
 local MISS_GRACE = 0.3         -- and a tick not seen this much past that window didn't land
+local TICK_SURE = 0.25         -- a HoT with ticks seen keeps its rhythm this closely (in game: within 0.06 s, PeluxGit)
 local AURA_AFTER_TICK = 0.2    -- an aura change this long after the last tick seen can be the HoT leaving
 local CRIT_MULTIPLIER = 1.5    -- a HoT's crit tick, in normal ticks
 local CRIT_PRIOR_TICKS = 10    -- the character sheet's crit chance weighs as much as this many ticks seen
@@ -383,9 +384,10 @@ local function critFactor(hot)
     return 1 + tracking.critRate(hot.name) * (CRIT_MULTIPLIER - 1)
 end
 
--- A tick of one of your HoTs landed (Ticks below): count whether it crit, when that's readable.
-function tracking.onTick(hot, flag)
-    if hot.generic or isSecret(flag) or (flag ~= nil and type(flag) ~= "string") then return end
+-- A tick of one of your HoTs landed (Ticks below): count whether it crit, when that's readable and the heal was
+-- surely this HoT's.
+function tracking.onTick(hot, flag, sure)
+    if not sure or hot.generic or isSecret(flag) or (flag ~= nil and type(flag) ~= "string") then return end
     local counts = critCounts()
     if not counts then return end
     local seen = counts[hot.name] or { 0, 0 }
@@ -692,27 +694,41 @@ local function matchTick(unit, flag)
     local id = guidKey or nameKey
     local now = GetTime()
     if not id or not newHit(unit, id, now) then return end
-    local best, bestTick, bestOff
+    -- A HoT whose ticks are being seen and that's due within TICK_SURE goes first (closest), then the closest of any
+    -- within TICK_WINDOW: with Rejuvenation and Regrowth ticking a few tenths apart, closest alone gave Rejuvenation's
+    -- heal to Regrowth (PeluxGit, PR #12).
+    local best, bestTick, bestOff, bestSure
+    local candidates = 0
     for _, key in ipairs({ guidKey or false, nameKey or false }) do
         for _, hot in pairs(key and hotsByKey[key] or {}) do
             if hot.synced then
+                local counted = false
                 for tick = hot.judged + 1, hot.ticks do
                     local off = now - (hot.start + tick * hot.interval)
                     if off < -TICK_WINDOW then break end
-                    if not hot.seen[tick] and off <= TICK_WINDOW and (not best or math.abs(off) < math.abs(bestOff)) then
-                        best, bestTick, bestOff = hot, tick, off
+                    if not hot.seen[tick] and off <= TICK_WINDOW then
+                        if not counted then candidates, counted = candidates + 1, true end
+                        local sure = hot.matched > 0 and math.abs(off) <= TICK_SURE
+                        if not best or (sure and not bestSure)
+                            or (sure == bestSure and math.abs(off) < math.abs(bestOff)) then
+                            best, bestTick, bestOff, bestSure = hot, tick, off, sure
+                        end
                     end
                 end
             end
         end
     end
     if not best then return end
+    -- Sure: due right now on its seen rhythm, or its first tick with no other HoT there due (only then does its crit
+    -- flag count). A HoT with ticks seen matched further off than TICK_SURE may well have taken another heal.
+    local sure = bestSure or (best.matched == 0 and candidates == 1)
     best.seen[bestTick] = true
     best.matched = best.matched + 1
     best.lastTickAt = now
     best.start = best.start + bestOff -- its rhythm follows the real ticks
-    tracking.onTick(best, flag)
-    out(string.format("TICK %s on %s: %d of %d, %+.2fs", best.name, best.who, bestTick, best.ticks, bestOff))
+    tracking.onTick(best, flag, sure)
+    out(string.format("TICK %s on %s: %d of %d, %+.2fs%s", best.name, best.who, bestTick, best.ticks, bestOff,
+        sure and "" or " (unsure)"))
     if ns.display then ns.display.refresh() end
 end
 

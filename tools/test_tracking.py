@@ -242,6 +242,28 @@ cast(774, "Pal Smith") expect("(5 + 1) / 20 = 30%: x1.15", left("party1"), 246)
 wait(3) heal("party1", SECRET) expect("a secret flag isn't counted", NS.db().crits.Rejuvenation[1], 10)
 cast(139, "Pal Smith") expect("Renew: the sheet alone (160.5 x 1.15 + 830 x 1.05)", left("party1"), 1056)
 NS.db().countCrits = false expect("off again", left("party1"), 161 + 830)
+clear() inCombat = true
+-- Two HoTs ticking a few tenths apart: once their rhythms are seen, each heal goes to the one due right then, and a
+-- heal far off a seen rhythm doesn't teach a crit.
+NS.db().crits = nil
+cast(774, "Pal Smith") wait(0.4) cast(8936, "Pal Smith") -- Rejuvenation due at +3, +6...; Regrowth at +3.4, +6.4...
+wait(2.6) heal("party1") wait(0.4) heal("party1")
+local function lastTick(name)
+    for i = #DoesItLiveDB.log, 1, -1 do
+        local line = DoesItLiveDB.log[i]
+        if line:find("TICK " .. name .. " on Pal Smith", 1, true) then return line end
+    end
+    return ""
+end
+assert(lastTick("Rejuvenation"):find("1 of 4, .0.00s %(unsure%)$"), "first tick with another due: unsure")
+assert(lastTick("Regrowth"):find("1 of 7, .0.00s$"), "Regrowth's first tick")
+wait(2.8) heal("party1", "CRITICAL") -- Rejuvenation's, 0.2 s late; Regrowth is due in 0.2 s
+assert(lastTick("Rejuvenation"):find("2 of 4, %+0.20s$"), "the late heal goes to the HoT due on its rhythm")
+expect("its crit counted", NS.db().crits.Rejuvenation[2], 1)
+wait(0.2) heal("party1") assert(lastTick("Regrowth"):find("2 of 7, .0.00s$"), "Regrowth's own")
+wait(2.3) heal("party1", "CRITICAL") -- 0.5 s early for Regrowth, Rejuvenation's tick 3 already 0.3 s past
+expect("a heal far off the rhythm teaches no crit", (NS.db().crits.Regrowth or { 0, 0 })[2], 0)
+NS.db().crits = nil
 NS.db().crits = nil
 clear()
 inCombat = true
