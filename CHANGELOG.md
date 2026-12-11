@@ -1,19 +1,26 @@
 # DoesItLive
 
-## Unreleased
+## v0.3.0
 
-- **EllesmereUI's raid and party frames:** the heal bar now shows on them too, like on Blizzard's. Their health bars
-  need the default left-to-right fill: with Vertical or Inverted fill on, nothing is drawn there. Pet frames aren't
-  covered yet.
-- **Bars that fill right to left** (like EllesmereUI's reversed health drain) now get the heal bar mirrored: it grows
-  left from the end of the green, and the tops-off icon sits at the bar's left end. Before, it was drawn past the bar's
-  right end and only the overheal strip showed, in the wrong place.
+- **Other client languages:** your HoTs are now tracked on German, French, Spanish, Brazilian Portuguese, Russian,
+  Korean and Chinese (simplified and traditional) clients too. Before, Does It Live only read English spell
+  tooltips, so on any other language nothing showed. Not tried on a non-English client yet: if a HoT of yours still
+  doesn't show, `/dil echo` and a cast of it print what the addon read, which helps fix it.
+- **Fix:** a custom frame path (Advanced tab) with a missing middle part no longer picks up an unrelated frame.
 
-## v0.1.2
+## v0.2.0
 
+- **Search the options:** type in the search box in the options window's title bar (`/dil`) to list every setting that
+  matches, grouped by tab, and change them right there.
 - **Focus frame:** the heal bar, overheal strip and plus now show on your focus's frame too, when you can assist it
   (Blizzard's, EllesmereUI's or BetterBlizzFrames' focus frame, or another addon's through Advanced > Focus health
   bar). Turn it off under Show on > Friendly focus.
+- **EllesmereUI's raid and party frames:** the heal bar now shows on them too, like on Blizzard's. Their health bars
+  need the default left-to-right fill: with Vertical or Inverted fill on, nothing is drawn there. Pet frames aren't
+  covered yet. Thanks to kk-on-gh, who built it.
+- **Bars that fill right to left** (like EllesmereUI's reversed health drain) now get the heal bar mirrored: it grows
+  left from the end of the green, and the tops-off icon sits at the bar's left end. Before, it was drawn past the bar's
+  right end and only the overheal strip showed, in the wrong place. Thanks to kk-on-gh, who built it.
 
 ## v0.1.1
 

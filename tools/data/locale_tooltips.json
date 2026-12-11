@@ -1,0 +1,819 @@
+{
+ "_source": "Forever's spell tooltips from Wowhead's tooltip API (nether.wowhead.com/forever/tooltip/spell/<id>?locale=N; 0 English, 1 Korean, 2 French, 3 German, 4 Simplified Chinese, 6 Spanish, 7 Russian, 8 Portuguese), fetched 2026-12-07. Key: English spell name (or a rank); value: [the client's name, its description]. Spell IDs: tools/test_locale.py.",
+ "deDE": {
+  "Bloom": [
+   "Blüte",
+   "Wenn Eure Zauber 'Verjüngung' oder 'Nachwachsen' aufgrund ihrer Dauer auslaufen, wird das Ziel sofort um einen Wert in Höhe von 100% Eurer Willenskraft geheilt. Wenn einer der Zauber ausläuft, weil er gebannt wird, wird das Ziel stattdessen um eine Wert in Höhe von 50% Eurer Willenskraft geheilt."
+  ],
+  "Corruption": [
+   "Verderbnis",
+   "Verdirbt das Ziel und verursacht 12 Sek. lang 40 Punkt(e) Schattenschaden."
+  ],
+  "Devouring Plague": [
+   "Verschlingende Seuche",
+   "Infiziert das Ziel mit einer Krankheit und fügt so 24 Sek. lang 128 Punkt(e) Schattenschaden zu. Schaden, der durch 'Verschlingende Seuche' zugefügt wird, heilt den Zaubernden."
+  ],
+  "Drain Life": [
+   "Blutsauger",
+   "Überträgt alle 1 Sek. 10 Gesundheit vom Ziel auf den Zaubernden. Hält 5 Sek. lang an."
+  ],
+  "Drink": [
+   "Trinken",
+   "Stellt im Verlauf von 18 Sek. insgesamt 151 Mana wieder her. Ihr müsst beim Trinken sitzen bleiben."
+  ],
+  "First Aid": [
+   "Erste Hilfe",
+   "Heilt 6 Sek. lang 66 Punkt(e) Schaden."
+  ],
+  "Flash Heal": [
+   "Blitzheilung",
+   "Heilt ein befreundetes Ziel um 184 bis 223 Punkt(e)."
+  ],
+  "Food": [
+   "Essen",
+   "Stellt im Verlauf von 18 Sek. 59 Punkt(e) Gesundheit wieder her. Ihr müsst beim Essen sitzen bleiben."
+  ],
+  "Healing Stream Totem": [
+   "Totem des heilenden Flusses",
+   "Tools:WassertotemBeschwört 5 Min. lang ein Totem des heilenden Flusses mit 5 Punkt(en) Gesundheit zu Füßen des Zaubernden, das Gruppenmitglieder im Umkreis von 30 Metern alle 2 Sekunden um 5 Punkt(e) heilt."
+  ],
+  "Health Funnel": [
+   "Lebenslinie",
+   "Gewährt dem Begleiter des Zaubernden 10 Sek. lang pro Sekunde 12 Gesundheit, solange der Zaubernde seine Kräfte kanalisiert. Generiert weniger Bedrohung."
+  ],
+  "Heavy Runecloth": [
+   "Erste Hilfe",
+   "Heilt 8 Sek. lang 2000 Punkt(e) Schaden."
+  ],
+  "Holy Nova": [
+   "Heilige Nova",
+   "Verursacht eine Explosion heiligen Lichts um den Zaubernden herum und fügt allen gegnerischen Zielen innerhalb von 10 Metern 26 bis 30 Heiligschaden zu. Zusätzlich werden alle Gruppenmitglieder innerhalb von 10 Metern um 50 bis 57 Gesundheit geheilt. Dieser Effekt erzeugt keine Bedrohung."
+  ],
+  "Lightwell": [
+   "Brunnen des Lichts",
+   "Beschwört einen Brunnen des Lichts in der Nähe des Zaubernden. Befreundete Ziele können den Brunnen des Lichts anklicken, um im Verlauf von 10 Sek. 800 Gesundheit wiederherzustellen. Ein erlittener Angriff bricht den Effekt ab. Der Brunnen des Lichts bleibt 3 Min. lang bestehen oder bis alle 5 Aufladungen verbraucht sind."
+  ],
+  "Mend Pet": [
+   "Tier heilen",
+   "Heilt Euer Tier pro Sekunde um 20 Punkt(e) Gesundheit, während Ihr fokussiert. Hält 5 Sek. lang an."
+  ],
+  "Penance": [
+   "Sühne",
+   "Schleudert eine Salve heiligen Lichts auf das Ziel, die einem Gegner 45 Heiligschaden zufügt oder ein verbündetes Ziel sofort sowie 2 Sek. lang alle 1 Sek. um 134 Gesundheit heilt."
+  ],
+  "Prayer of Healing": [
+   "Gebet der Heilung",
+   "Ein mächtiges Gebet, das das Ziel und seine Gruppenmitglieder um 179 bis 191 Gesundheit heilt. Gruppenmitglieder müssen sich innerhalb von 40 Metern um das Ziel befinden."
+  ],
+  "Regrowth": [
+   "Nachwachsen",
+   "Heilt ein befreundetes Ziel um 89 bis 103 und über 21 Sek. um weitere 91."
+  ],
+  "Regrowth 9": [
+   "Nachwachsen",
+   "Heilt ein befreundetes Ziel um 999 bis 1111 und über 21 Sek. um weitere 994."
+  ],
+  "Rejuvenation": [
+   "Verjüngung",
+   "Heilt beim Ziel 12 Sek. lang 32 Punkt(e) Schaden."
+  ],
+  "Renew": [
+   "Erneuerung",
+   "Heilt das Ziel 15 Sek. lang um 45 Schadenspunkt(e)."
+  ],
+  "Riptide": [
+   "Springflut",
+   "Heilt ein befreundetes Ziel im Verlauf von 15 Sek. um 445 Gesundheit. Erhöht die Effektivität Eurer Einsätze von 'Kettenheilung', die direkt auf das Ziel gewirkt werden, um 25%."
+  ],
+  "Siphon Life": [
+   "Lebensentzug",
+   "Überträgt alle 3 Sek. 11 Gesundheit vom Ziel auf den Zaubernden. Hält 30 Sek. lang an."
+  ],
+  "Swiftmend": [
+   "Rasche Heilung",
+   "Heilt ein Ziel mit Eurem aktiven Effekt von 'Verjüngung' oder 'Nachwachsen' sofort um einen Wert, der der vollen Dauer des regelmäßigen Effekts entspricht."
+  ],
+  "Tranquility": [
+   "Gelassenheit",
+   "Regeneriert 10 Sek. lang alle 2 Sek. 91 Gesundheit aller Gruppenmitglieder innerhalb von 20 Metern. Der Druide muss diesen Zauber kanalisieren, um ihn aufrechtzuerhalten."
+  ],
+  "Wild Growth": [
+   "Wildwuchs",
+   "Heilt das Ziel und seine Gruppenmitglieder innerhalb von 43.5 Metern um ihn herum im Verlauf von 7 Sek. um 336 Gesundheit. Die Heilung wird zunächst schnell und mit zunehmender Dauer von 'Wildwuchs' langsamer angewendet."
+  ]
+ },
+ "enUS": {
+  "Bloom": [
+   "Bloom",
+   "When your Rejuvenation or Regrowth spell expires due to its duration, the target is instantly healed for an amount equal to 100% of your Spirit. If either spell expires due to being dispelled, the target is healed for 50% of your Spirit instead."
+  ],
+  "Corruption": [
+   "Corruption",
+   "Corrupts the target, causing 40 Shadow damage over 12 sec."
+  ],
+  "Devouring Plague": [
+   "Devouring Plague",
+   "Afflicts the target with a disease that causes 128 Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster."
+  ],
+  "Drain Life": [
+   "Drain Life",
+   "Transfers 10 health every 1 second from the target to the caster. Lasts 5 sec."
+  ],
+  "Drink": [
+   "Drink",
+   "Restores 191 mana over 18 sec.  Must remain seated while drinking."
+  ],
+  "First Aid": [
+   "First Aid",
+   "Heals 84 damage over 6 sec."
+  ],
+  "Flash Heal": [
+   "Flash Heal",
+   "Heals a friendly target for 184 to 223."
+  ],
+  "Food": [
+   "Food",
+   "Restores 73 health over 18 sec.  Must remain seated while eating."
+  ],
+  "Healing Stream Totem": [
+   "Healing Stream Totem",
+   "Tools:Water TotemSummons a Healing Stream Totem with 5 health at the feet of the caster for 5 min that heals group members within 30 yards for 5 every 2 seconds."
+  ],
+  "Health Funnel": [
+   "Health Funnel",
+   "Gives 12 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
+  ],
+  "Heavy Runecloth": [
+   "First Aid",
+   "Heals 2504 damage over 8 sec."
+  ],
+  "Holy Nova": [
+   "Holy Nova",
+   "Causes an explosion of holy light around the caster, causing 26 to 30 Holy damage to all enemy targets within 10 yards and healing all party members within 10 yards for 50 to 57. These effects cause no threat."
+  ],
+  "Lightwell": [
+   "Lightwell",
+   "Creates a holy Lightwell near the priest.  Members of your raid or party can click the Lightwell to restore 800 health over 10 sec.  Being attacked cancels the effect.  Lightwell lasts for 3 min or 5 charges."
+  ],
+  "Mend Pet": [
+   "Mend Pet",
+   "Heals your pet 20 health every second while you focus.  Lasts 5 sec."
+  ],
+  "Penance": [
+   "Penance",
+   "Launches a volley of holy light at the target, causing 45 Holy damage to an enemy, or 134 healing to an ally, instantly and every 1 sec for 2 sec."
+  ],
+  "Prayer of Healing": [
+   "Prayer of Healing",
+   "A powerful prayer that heals the target and their party for 179 to 191. Party members must be within 40 yards of target."
+  ],
+  "Regrowth": [
+   "Regrowth",
+   "Heals a friendly target for 89 to 103 and another 91 over 21 sec."
+  ],
+  "Regrowth 9": [
+   "Regrowth",
+   "Heals a friendly target for 999 to 1111 and another 994 over 21 sec."
+  ],
+  "Rejuvenation": [
+   "Rejuvenation",
+   "Heals the target for 32 over 12 sec."
+  ],
+  "Renew": [
+   "Renew",
+   "Heals the target of 45 damage over 15 sec."
+  ],
+  "Riptide": [
+   "Riptide",
+   "Heals a friendly target for 445 over 15 sec, and increases the effectiveness of your Chain Heal casts directly on that target by 25%."
+  ],
+  "Siphon Life": [
+   "Siphon Life",
+   "Transfers 11 health from the target to the caster every 3 sec.  Lasts 30 sec."
+  ],
+  "Swiftmend": [
+   "Swiftmend",
+   "Instantly heals a target with your active Rejuvenation or Regrowth effect for an amount equal to the full duration of the periodic effect."
+  ],
+  "Tranquility": [
+   "Tranquility",
+   "Regenerates all nearby party members within 20 yards for 91 every 2 sec for 10 sec.  Druid must channel to maintain the spell."
+  ],
+  "Wild Growth": [
+   "Wild Growth",
+   "Heals the target and their party for 336 over 7 sec. Party members must be within 43.5 yards of target. The amount healed is applied quickly at first, and slows down as Wild Growth reaches its full duration."
+  ]
+ },
+ "esES": {
+  "Bloom": [
+   "Floración",
+   "Cuando finaliza la duración de tus hechizos Rejuvenecimiento o Recrecimiento, el objetivo recupera un 100% de salud equivalente de tu Espíritu. Si cualquiera de los dos hechizos se disipa, el objetivo recupera en su lugar un 50% de tu Espíritu."
+  ],
+  "Corruption": [
+   "Corrupción",
+   "Corrompe al objetivo, causando 40 p. de daño de las Sombras durante 12 s."
+  ],
+  "Devouring Plague": [
+   "Peste devoradora",
+   "Provoca en el objetivo una enfermedad que causa 128 p. de daño de las Sombras durante 24 s. El daño causado por la Peste devoradora cura al taumaturgo."
+  ],
+  "Drain Life": [
+   "Drenar vida",
+   "Transfiere 10 p. de salud cada 1 s del objetivo al taumaturgo. Dura 5 s."
+  ],
+  "Drink": [
+   "Beber",
+   "Restaura 151 p. de maná durante 18 s. Debes permanecer sentado mientras bebes."
+  ],
+  "First Aid": [
+   "Primeros auxilios",
+   "Cura 66 p. de daño durante 6 s."
+  ],
+  "Flash Heal": [
+   "Destello curativo",
+   "Cura un objetivo amigo en 184 al 223 p."
+  ],
+  "Food": [
+   "Comida",
+   "Restaura 59 p. de salud durante 18 s. Debes permanecer sentado mientras comes."
+  ],
+  "Healing Stream Totem": [
+   "Tótem Corriente de sanación",
+   "Herramientas:Tótem de aguaInvoca un Tótem de corriente curativa con 5 p. de salud durante 5 min que cura a los miembros del grupo en 5 p. en un radio de 30 metros cada 2 segundos."
+  ],
+  "Health Funnel": [
+   "Cauce de salud",
+   "Otorga 12 p. de salud a la macota del taumaturgo cada segundo durante 10 s siempre que el taumaturgo esté canalizando. Genera una amenaza reducida."
+  ],
+  "Heavy Runecloth": [
+   "Primeros auxilios",
+   "Cura 2000 p. de daño durante 8 s."
+  ],
+  "Holy Nova": [
+   "Nova Sagrada",
+   "Provoca una explosión de Luz Sagrada alrededor del taumaturgo que inflige 26 al 30 p. de daño Sagrado a todos los objetivos enemigos en un radio de 10 m y sana 50 al 57 p. a todos los miembros del grupo en un radio de 10 m. Estos efectos no generan amenaza."
+  ],
+  "Lightwell": [
+   "Pozo de Luz",
+   "Crea un Pozo de Luz Sagrado cerca del taumaturgo. Los miembros de tu banda o grupo pueden hacer clic sobre el Pozo de Luz para recuperar 800 p. de salud durante 10 s. Cualquier ataque anulará el efecto. El Pozo de Luz dura 3 min o 5 cargas."
+  ],
+  "Mend Pet": [
+   "Sanar mascota",
+   "Cura a tu mascota en 20 p. de salud cada segundo cada vez que te concentras. Dura 5 s."
+  ],
+  "Penance": [
+   "Penitencia",
+   "Lanza una salva de luz Sagrada al objetivo que inflige 45 p. de daño Sagrado a un enemigo o aplica 134 p. de sanación a un aliado de forma instantánea y cada 1 s durante 2 s."
+  ],
+  "Prayer of Healing": [
+   "Rezo de curación",
+   "Un poderoso rezo que sana 179 al 191 p. al objetivo y a su grupo. Los miembros del grupo deben estar en un radio de 40 m del objetivo."
+  ],
+  "Regrowth": [
+   "Recrecimiento",
+   "Cura un objetivo amigo en 89 al 103 p. y otro en 91 p. durante 21 s."
+  ],
+  "Regrowth 9": [
+   "Recrecimiento",
+   "Cura un objetivo amigo en 999 al 1111 p. y otro en 994 p. durante 21 s."
+  ],
+  "Rejuvenation": [
+   "Rejuvenecimiento",
+   "Cura el objetivo en 32 p. durante 12 s."
+  ],
+  "Renew": [
+   "Renovar",
+   "Cura el objetivo en 45 p. de daño durante 15 s."
+  ],
+  "Riptide": [
+   "Mareas vivas",
+   "Sana a un objetivo amistoso 445 p. durante 15 s. Aumenta un 25% la efectividad de tu Sanación en cadena al lanzarla directamente sobre ese objetivo."
+  ],
+  "Siphon Life": [
+   "Succionar vida",
+   "Transfiere 11 p. de salud del objetivo al taumaturgo cada 3 s. Dura 30 s."
+  ],
+  "Swiftmend": [
+   "Arreglo rápido",
+   "Sana al instante a un objetivo con uno de tus efectos de Rejuvenecimiento o de Recrecimiento activos una cantidad equivalente a la duración total del efecto periódico."
+  ],
+  "Tranquility": [
+   "Tranquilidad",
+   "Regenera 91 p. a todos los miembros del grupo en un radio de 20 m cada 2 s durante 10 s. El druida debe canalizar su magia para mantener el hechizo."
+  ],
+  "Wild Growth": [
+   "Crecimiento salvaje",
+   "Sana 336 p. al objetivo y a su grupo durante 7 s. Los miembros del grupo deben estar en un radio de 43.5 m del objetivo. La cantidad sanada se aplica con rapidez al principio y va disminuyendo a medida que surte efecto Crecimiento salvaje."
+  ]
+ },
+ "frFR": {
+  "Bloom": [
+   "Floraison",
+   "Quand vos sorts Récupération et Rétablissement prennent fin naturellement, la cible récupère instantanément un montant de points de vie égal à 100 % de votre Esprit. Si les sorts sont annulés, la cible récupère à la place un montant de points de vie égal à 50 % de votre Esprit."
+  ],
+  "Corruption": [
+   "Corruption",
+   "Corrompt la cible et lui inflige 40 points de dégâts d'Ombre en 12 sec."
+  ],
+  "Devouring Plague": [
+   "Peste dévorante",
+   "La cible contracte une maladie qui lui inflige 128 points de dégâts d'Ombre en 24 sec. Les dégâts infligés par la Peste dévorante soignent le lanceur de sorts."
+  ],
+  "Drain Life": [
+   "Drain de vie",
+   "Transfère 10 points de vie de la cible vers le personnage lanceur toutes les 1 s. Dure 5 sec."
+  ],
+  "Drink": [
+   "Boisson",
+   "Rend 151 points de mana en 18 sec. Vous devez rester en position assise pendant que vous buvez."
+  ],
+  "First Aid": [
+   "Premiers soins",
+   "Rend 66 points de vie en 6 sec."
+  ],
+  "Flash Heal": [
+   "Soins rapides",
+   "Rend 184 à 223 points de vie à une cible alliée."
+  ],
+  "Food": [
+   "Nourriture",
+   "Rend 59 points de vie en 18 sec. Vous devez rester assis pendant que vous mangez."
+  ],
+  "Healing Stream Totem": [
+   "Totem guérisseur",
+   "Outils:Totem d’eauInvoque un Totem guérisseur qui dispose de 5 points de vie aux pieds du lanceur de sorts pendant 5 min. Il soigne tous les membres du groupe de 5 points de vie toutes les 2 secondes dans une zone de 30 mètres de rayon."
+  ],
+  "Health Funnel": [
+   "Captation de vie",
+   "Rend 12 points de vie toutes les secondes au familier du personnage lanceur pendant 10 sec tant que le sort est canalisé. Niveau de menace généré réduit."
+  ],
+  "Heavy Runecloth": [
+   "Premiers soins",
+   "Rend 2000 points de vie en 8 sec."
+  ],
+  "Holy Nova": [
+   "Nova sacrée",
+   "Provoque une explosion de lumière sacrée autour du lanceur ou de la lanceuse. Elle inflige 26 à 30 points de dégâts du sacré à toutes les cibles ennemies dans une zone de 10 m et rend 50 à 57 points de vie aux membres du groupe dans une zone de 10 m. Ces effets ne modifient pas le niveau de menace."
+  ],
+  "Lightwell": [
+   "Puits de lumière",
+   "Crée un Puits de lumière sacré près du prêtre. Les membres du groupe ou du raid peuvent cliquer sur le Puits de lumière pour recevoir 800 points de vie en 10 sec. L'effet est annulé si vous êtes attaqué. La durée du Puits de lumière est de 3 min ou bien 5 utilisations."
+  ],
+  "Mend Pet": [
+   "Guérison du familier",
+   "Rend à votre familier 20 points de vie par seconde tant que vous vous focalisez sur le sort. Dure 5 sec."
+  ],
+  "Penance": [
+   "Pénitence",
+   "Lance une salve de lumière sacrée sur la cible et inflige 45 points de dégâts du sacré à un personnage adverse ou rend 134 points de vie à un personnage allié instantanément et toutes les 1 s pendant 2 sec."
+  ],
+  "Prayer of Healing": [
+   "Prière de soins",
+   "Puissante prière qui restitue 179 à 191 points de vie à la cible et aux membres de son groupe situés à moins de 40 m d’elle."
+  ],
+  "Regrowth": [
+   "Rétablissement",
+   "Soigne une cible amie pour 89 à 103 puis pour 91 points supplémentaires pendant 21 sec."
+  ],
+  "Regrowth 9": [
+   "Rétablissement",
+   "Soigne une cible amie pour 999 à 1111 puis pour 994 points supplémentaires pendant 21 sec."
+  ],
+  "Rejuvenation": [
+   "Récupération",
+   "Rend 32 points de vie à la cible en 12 sec."
+  ],
+  "Renew": [
+   "Rénovation",
+   "Rend 45 points de vie à la cible en 15 sec."
+  ],
+  "Riptide": [
+   "Remous",
+   "Rend 445 points de vie à une cible alliée en 15 sec, et augmente l’efficacité de votre sort Salve de guérison de 25 % lorsqu’il est lancé directement sur cette cible."
+  ],
+  "Siphon Life": [
+   "Siphon de vie",
+   "Transfère 11 points de vie de la cible vers le lanceur ou la lanceuse toutes les 3 s. Dure 30 sec."
+  ],
+  "Swiftmend": [
+   "Prompte guérison",
+   "Soigne instantanément une cible avec votre effet actif de Récupération ou de Rétablissement pour lui rendre un montant de points de vie équivalent à la durée totale de l’effet périodique."
+  ],
+  "Tranquility": [
+   "Tranquillité",
+   "Régénère de 91 les points de vie des membres du groupe à moins de 20 m toutes les 2 s pendant 10 sec. Le personnage druide doit canaliser le sort pendant toute sa durée, sinon celui-ci s’interrompt."
+  ],
+  "Wild Growth": [
+   "Croissance sauvage",
+   "Rend 336 points de vie en 7 sec à la cible et aux membres de son groupe se trouvant à moins de 43.5 m d’elle. La quantité de soins prodiguée est importante au début, puis diminue à mesure que Croissance sauvage atteint sa durée maximale."
+  ]
+ },
+ "koKR": {
+  "Bloom": [
+   "피워내기",
+   "회복 또는 재생 주문이 지속시간이 다해 만료되면, 대상의 생명력이 자신의 정신력의 100%만큼 즉시 치유됩니다. 회복 또는 재생 주문이 무효화되어 만료되면, 대상의 생명력이 자신의 정신력의 50%만큼 치유됩니다."
+  ],
+  "Corruption": [
+   "부패",
+   "대상을 부패시켜 12초에 걸쳐 총 40의 암흑 피해를 입힙니다."
+  ],
+  "Devouring Plague": [
+   "파멸의 역병",
+   "적을 질병에 감염시켜 24초에 걸쳐 총 128의 암흑 피해를 입힙니다. 파멸의 역병으로 인해 입히는 피해만큼 시전자의 생명력이 회복됩니다."
+  ],
+  "Drain Life": [
+   "생명력 흡수",
+   "대상으로부터 1초마다 10의 생명력을 흡수합니다. 5초 동안 지속됩니다."
+  ],
+  "Drink": [
+   "음료",
+   "18초에 걸쳐 151의 마나를 회복합니다. 음료를 마시려면 앉아 있어야 합니다."
+  ],
+  "First Aid": [
+   "응급치료",
+   "6초에 걸쳐 생명력을 66만큼 회복시킵니다."
+  ],
+  "Flash Heal": [
+   "순간 치유",
+   "대상의 생명력을 184 에서 223만큼 회복시킵니다."
+  ],
+  "Food": [
+   "음식",
+   "18초에 걸쳐 총 59의 생명력이 회복됩니다. 음식을 먹으려면 앉아 있어야 합니다."
+  ],
+  "Healing Stream Totem": [
+   "치유의 토템",
+   "도구:물의 토템시전자의 위치에 5의 생명력을 지닌 치유의 토템을 소환하여 주위 30미터 반경 내에 있는 파티원의 생명력을 매 2초마다 5만큼 회복시키게 합니다. 5분 동안 지속됩니다."
+  ],
+  "Health Funnel": [
+   "생명력 집중",
+   "시전자가 정신을 집중하는 동안 10초 동안 1초마다 12의 생명력을 시전자의 소환수에게 이전합니다. 위협 수준 생성량이 감소합니다."
+  ],
+  "Heavy Runecloth": [
+   "응급치료",
+   "8초에 걸쳐 생명력을 2000만큼 회복시킵니다."
+  ],
+  "Holy Nova": [
+   "신성한 폭발",
+   "시전자의 주위를 감싸고 있는 신성한 빛을 폭발시켜 10미터 반경의 모든 적에게 26 에서 30의 신성 피해를 입히고 10미터 반경 내의 파티원의 생명력을 50 에서 57만큼 치유합니다. 이 주문은 위협 수준을 생성하지 않습니다."
+  ],
+  "Lightwell": [
+   "빛샘",
+   "사제 주위에 성스러운 빛샘을 생성합니다. 파티원이나 공격대원이 빛샘을 클릭하면 10초에 걸쳐 800의 생명력을 회복할 수 있습니다. 공격을 받게 되면 효과가 취소됩니다. 빛샘은 5번 사용하거나 3분|1이;가; 지나면 사라집니다."
+  ],
+  "Mend Pet": [
+   "동물 치료",
+   "야수에 정신을 집중하는 동안 매초마다 20의 생명력을 치료합니다. 5초 동안 지속됩니다."
+  ],
+  "Penance": [
+   "회개",
+   "대상에게 신성한 빛의 화살을 날립니다. 적에게는 즉시, 그리고 2초 동안 1초마다 45의 신성 피해를 입히며, 아군에게는 같은 주기로 134만큼 생명력을 회복시킵니다."
+  ],
+  "Prayer of Healing": [
+   "치유의 기원",
+   "강력한 기원으로 대상과 대상의 파티를 179 에서 191만큼 치유합니다. 파티원이 대상의 40미터 내에 있어야 합니다."
+  ],
+  "Regrowth": [
+   "재생",
+   "대상의 생명력을 89 에서 103만큼 회복시키고 추가로 21초에 걸쳐 총 91의 생명력을 회복시킵니다."
+  ],
+  "Regrowth 9": [
+   "재생",
+   "대상의 생명력을 999 에서 1111만큼 회복시키고 추가로 21초에 걸쳐 총 994의 생명력을 회복시킵니다."
+  ],
+  "Rejuvenation": [
+   "회복",
+   "12초에 걸쳐 32의 생명력을 회복시킵니다."
+  ],
+  "Renew": [
+   "소생",
+   "15초에 걸쳐 대상의 생명력을 총 45만큼 회복시킵니다."
+  ],
+  "Riptide": [
+   "성난 해일",
+   "아군 대상을 만큼 15초에 걸쳐 445만큼 회복시킵니다. 또한 대상에게 직접 시전하는 연쇄 치유의 효과가 25%만큼 증가합니다."
+  ],
+  "Siphon Life": [
+   "생명력 착취",
+   "대상으로부터 3초마다 11의 생명력을 흡수합니다. 30초 동안 지속됩니다."
+  ],
+  "Swiftmend": [
+   "신속한 치유",
+   "자신의 회복 또는 재생 효과가 활성화된 대상을 즉시 치유합니다. 이때 주기적인 치유 효과가 전체 지속시간에 걸쳐 치유하는 양과 같은 생명력을 회복시킵니다."
+  ],
+  "Tranquility": [
+   "평온",
+   "10초 동안 2초마다 20미터 내 주위 모든 파티원의 생명력을 91만큼 회복시킵니다. 주문을 유지하려면 계속 정신을 집중해야 합니다."
+  ],
+  "Wild Growth": [
+   "급속 성장",
+   "대상과 대상의 파티를 7초에 걸쳐 336만큼 치유합니다. 파티원이 대상의 43.5미터 내에 있어야 합니다. 처음에는 회복 속도가 빠르지만 시간이 지날수록 점차 느려집니다."
+  ]
+ },
+ "ptBR": {
+  "Bloom": [
+   "Florir",
+   "Quando seu feitiço Rejuvenescer ou Recrescimento chega ao fim da duração, o alvo recupera instantaneamente uma quantidade de pontos de vida equivalente a 100% do seu Espírito. Se um desses feitiços expirar por ter sido dissipado, o alvo recupera uma quantidade equivalente a 50% do seu Espírito."
+  ],
+  "Corruption": [
+   "Corrupção",
+   "Corrompe o alvo, causando 40 de dano de Sombra ao longo de 12 s."
+  ],
+  "Devouring Plague": [
+   "Peste Devoradora",
+   "Causa uma doença no alvo que causa 128 de dano de Sombra ao longo de 24 s. O dano causado pela Peste Devoradora cura o lançador."
+  ],
+  "Drain Life": [
+   "Drenar Vida",
+   "Transfere 10 pontos de vida a cada 1 s do alvo para o lançador. Dura 5 s."
+  ],
+  "Drink": [
+   "Bebida",
+   "Recupera 151 pontos de mana ao longo de 18 s. É preciso ficar sentado enquanto bebe."
+  ],
+  "First Aid": [
+   "Primeiros Socorros",
+   "Cura 66 pontos de vida ao longo de 6 s."
+  ],
+  "Flash Heal": [
+   "Cura Célere",
+   "Cura 184 para 223 pontos de vida de um alvo aliado."
+  ],
+  "Food": [
+   "Comida",
+   "Restaura 59 de vida ao longo de 18 s. É preciso ficar sentado enquanto come."
+  ],
+  "Healing Stream Totem": [
+   "Totem de Torrente Curativa",
+   "Ferramentas:Totem da ÁguaEvoca um Totem de Torrente Curativa com 5 pontos de vida aos pés do lançador por 5 min, que cura 5 pontos de vida a cada 2 s dos integrantes do grupo em um raio de 30 m."
+  ],
+  "Health Funnel": [
+   "Funil de Vida",
+   "Dá 12 pontos de vida ao ajudante do lançador a cada segundo por 10 s enquanto o lançador estiver canalizando. Geração de ameaça reduzida."
+  ],
+  "Heavy Runecloth": [
+   "Primeiros Socorros",
+   "Cura 2000 pontos de vida ao longo de 8 s."
+  ],
+  "Holy Nova": [
+   "Nova Sagrada",
+   "Provoca uma explosão de luz sagrada ao redor do lançador, causando 26 para 30 de dano Sagrado a todos os inimigos em um raio de 10 m. Cura 50 para 57 pontos de vida de todos os integrantes do grupo em um raio de 10 m. Estes efeitos não geram ameaça."
+  ],
+  "Lightwell": [
+   "Fonte de Luz",
+   "Cria uma Fonte de Luz sagrada perto do Sacerdote. Os integrantes do grupo ou raide podem clicar nela para restaurarem 800 pontos de vida ao longo de 10 s. O efeito é cancelado ao ser atacado. A Fonte de Luz dura 3 min ou até que as 5 cargas sejam consumidas."
+  ],
+  "Mend Pet": [
+   "Curar Ajudante",
+   "Cura 20 pontos de vida de seu ajudante a cada segundo enquanto você se concentra. Dura 5 s."
+  ],
+  "Penance": [
+   "Penitência",
+   "Lança uma saraivada de luz sagrada contra o alvo, causando 45 de dano Sagrado a um inimigo ou curando 134 pontos de vida de um aliado instantaneamente e a cada 1 s por 2 s."
+  ],
+  "Prayer of Healing": [
+   "Prece de Cura",
+   "Uma prece poderosa que concede 179 para 191 de cura ao alvo e ao grupo dele. Integrantes do grupo devem estar a até 40 m do alvo."
+  ],
+  "Regrowth": [
+   "Recrescimento",
+   "Cura 89 para 103 pontos de vida de um alvo aliado e mais 91 ao longo de 21 s."
+  ],
+  "Regrowth 9": [
+   "Recrescimento",
+   "Cura 999 para 1111 pontos de vida de um alvo aliado e mais 994 ao longo de 21 s."
+  ],
+  "Rejuvenation": [
+   "Rejuvenescer",
+   "Cura 32 pontos de vida do alvo ao longo de 12 s."
+  ],
+  "Renew": [
+   "Renovar",
+   "Cura 45 pontos de vida do alvo ao longo de 15 s."
+  ],
+  "Riptide": [
+   "Contracorrente",
+   "Concede 445 de cura a um alvo aliado ao longo de 15 s e aumenta em 25% a eficácia dos seus lançamentos de Cura Encadeada diretamente nesse alvo."
+  ],
+  "Siphon Life": [
+   "Sifão de Vida",
+   "Transfere 11 pontos de vida do alvo para o lançador a cada 3 s. Dura 30 s."
+  ],
+  "Swiftmend": [
+   "Recomposição Rápida",
+   "Cura instantaneamente um alvo sob efeito ativo do seu Rejuvenescer ou Recrescimento, em uma quantidade equivalente à cura total do efeito periódico."
+  ],
+  "Tranquility": [
+   "Tranquilidade",
+   "Regenera 91 pontos de vida de todos os integrantes próximos do grupo em um raio de 20 m a cada 2 s por 10 s. O Druida precisa canalizar para manter o feitiço."
+  ],
+  "Wild Growth": [
+   "Crescimento Silvestre",
+   "Cura 336 pontos de vida do alvo e do grupo dele ao longo de 7 s. Os integrantes do grupo devem estar em um raio de 43.5 m do alvo. O valor da cura é aplicado rapidamente no começo, e desacelera à medida que Crescimento Silvestre chega à duração completa."
+  ]
+ },
+ "ruRU": {
+  "Bloom": [
+   "Цветение",
+   "Когда действие вашего \"Омоложения\" или \"Восстановления\" завершается, цель мгновенно восполняет здоровье в объеме 100% вашего духа. Если любое из этих заклинаний рассеивают, цель восполняет здоровье в объеме 50% вашего духа."
+  ],
+  "Corruption": [
+   "Порча",
+   "Порча цели с нанесением ей 40 ед. урона от темной магии за 12 сек."
+  ],
+  "Devouring Plague": [
+   "Всепожирающая чума",
+   "Болезнь, наносящая 128 ед. урона от темной магии в течение 24 сек. Исцеление применяющего заклинание за счет нанесенного урона."
+  ],
+  "Drain Life": [
+   "Похищение жизни",
+   "Вы похищаете у цели 10 ед. здоровья раз в 1 сек. и восполняете себе здоровье в том же объеме. Время действия – 5 сек."
+  ],
+  "Drink": [
+   "Питье",
+   "Восполняет 151 ед. маны за 18 сек. Действие эффекта прерывается, если персонаж встает с места."
+  ],
+  "First Aid": [
+   "Первая помощь",
+   "Восполнение 66 ед. здоровья в течение 6 сек."
+  ],
+  "Flash Heal": [
+   "Быстрое исцеление",
+   "Исцеление дружественной цели на 184 в 223 ед."
+  ],
+  "Food": [
+   "Пища",
+   "Восполняет 59 ед. здоровья за 18 сек. Действие прерывается, если встать с места."
+  ],
+  "Healing Stream Totem": [
+   "Тотем исцеляющего потока",
+   "Инструменты:Тотем водыСоздание рядом с заклинателем Тотема исцеляющего потока прочностью 5 ед. и временем существования 5 мин., который исцеляет участников группы на расстоянии 30 м. на 5 ед. здоровья раз в 2 сек."
+  ],
+  "Health Funnel": [
+   "Канал здоровья",
+   "Передает прислужнику 12 ед. здоровья раз в сек. в течение 10 сек. Требуется поддержание заклинания. Создает сниженный уровень угрозы."
+  ],
+  "Heavy Runecloth": [
+   "Первая помощь",
+   "Восполнение 2000 ед. здоровья в течение 8 сек."
+  ],
+  "Holy Nova": [
+   "Кольцо Света",
+   "Вспыхивает священным светом, нанося противникам в радиусе 10 м 26 в 30 ед. урона от светлой магии и восстанавливая участникам группы в радиусе 10 м 50 в 57 ед. здоровья. Не повышает уровень угрозы."
+  ],
+  "Lightwell": [
+   "Колодец Света",
+   "Создает священный колодец Света. Члены вашей группы или рейда могут испить из него для восстановления 800 ед. здоровья в течение 10 сек. Любой полученный урон снимает данный эффект. Колодец содержит 5 зарядов целительной энергии и существует в течение 3 мин."
+  ],
+  "Mend Pet": [
+   "Лечение питомца",
+   "При поддержании восполняет вашему питомцу 20 ед. здоровья в секунду. Время действия – 5 сек."
+  ],
+  "Penance": [
+   "Исповедь",
+   "Выпускает в цель заряды священной энергии, наносящие противнику 45 ед. урона от светлой магии или восполняющие союзнику 134 ед. здоровья сразу и затем еще раз в 1 сек. в течение 2 сек."
+  ],
+  "Prayer of Healing": [
+   "Молитва исцеления",
+   "Действенная молитва восстанавливает цели и участникам ее группы 179 в 191 ед. здоровья. Участники группы должны находиться в радиусе 40 м от цели."
+  ],
+  "Regrowth": [
+   "Восстановление",
+   "Исцеление дружественной цели на 89 в 103 ед. и еще 91 ед. в течение 21 сек."
+  ],
+  "Regrowth 9": [
+   "Восстановление",
+   "Исцеление дружественной цели на 999 в 1111 ед. и еще 994 ед. в течение 21 сек."
+  ],
+  "Rejuvenation": [
+   "Омоложение",
+   "Излечение цели на 32 ед. в течение 12 сек."
+  ],
+  "Renew": [
+   "Обновление",
+   "Излечение цели на 45 ед. в течение 15 сек."
+  ],
+  "Riptide": [
+   "Быстрина",
+   "Восстанавливает союзнику 445 ед. здоровья за 15 сек. Повышает эффективность \"Цепного исцеления\", применяемого напрямую к этой цели, на 25%."
+  ],
+  "Siphon Life": [
+   "Вытягивание жизни",
+   "Вы похищаете у цели 11 ед. здоровья раз в 3 сек. и восполняете себе здоровье в том же объеме. Время действия – 30 сек."
+  ],
+  "Swiftmend": [
+   "Быстрое восстановление",
+   "Мгновенно восполняет здоровье цели с вашим активным эффектом \"Омоложение\" или \"Восстановление\" в объеме, равном исцелению от периодического эффекта за все время действия."
+  ],
+  "Tranquility": [
+   "Спокойствие",
+   "Восполняет участникам группы в радиусе 20 м 91 ед. здоровья раз в 2 сек. в течение 10 сек. Требуется поддержание заклинания."
+  ],
+  "Wild Growth": [
+   "Буйный рост",
+   "Восполняет цели и участникам ее группы в радиусе 43.5 м 336 ед. здоровья за 7 сек. Объем исцеления постепенно уменьшается на протяжении действия \"Буйного роста\"."
+  ]
+ },
+ "zhCN": {
+  "Bloom": [
+   "绽放",
+   "当你施放的回春术或愈合持续时间结束时，立即为目标恢复相当于你精神值100%的生命值。若效果被驱散，则改为恢复相当于你精神值50%的生命值。"
+  ],
+  "Corruption": [
+   "腐蚀术",
+   "腐蚀目标，在12秒内造成累计40点伤害。"
+  ],
+  "Devouring Plague": [
+   "噬灵瘟疫",
+   "使目标患上疾病，在24秒内造成总计128点暗影伤害，并为施法者恢复等量的生命值。"
+  ],
+  "Drain Life": [
+   "吸取生命",
+   "每1秒从目标身上吸取10点生命值并转移给施法者，持续5秒。"
+  ],
+  "Drink": [
+   "喝水",
+   "在18秒内恢复151点法力值。饮水时必须保持坐姿。"
+  ],
+  "First Aid": [
+   "急救",
+   "在6秒内恢复66点生命值。"
+  ],
+  "Flash Heal": [
+   "快速治疗",
+   "治疗友方目标，恢复184至223点生命值。"
+  ],
+  "Food": [
+   "进食",
+   "在18秒内恢复总计59点生命值，进食时必须保持坐姿。"
+  ],
+  "Healing Stream Totem": [
+   "治疗之泉图腾",
+   "工具:水之图腾在施法者身边召唤出一个生命值为5点的治疗之泉图腾，每2秒对半径30码范围内的所有小队成员恢复5点生命值，持续5分钟。"
+  ],
+  "Health Funnel": [
+   "生命通道",
+   "只要施法者持续引导，就会每秒为施法者的宠物恢复12点生命值，持续10秒。产生的威胁较低。"
+  ],
+  "Heavy Runecloth": [
+   "急救",
+   "在8秒内恢复2000点生命值。"
+  ],
+  "Holy Nova": [
+   "神圣新星",
+   "在施法者周围引发神圣光芒爆炸，对10码内所有敌方目标造成26至30点神圣伤害，并为10码内所有小队成员恢复50至57点生命值。这些效果不产生威胁值。"
+  ],
+  "Lightwell": [
+   "光明之泉",
+   "在牧师身边制造一个光明之泉。你所属的小队或团队中的友方单位可以点击光明之泉，在10秒内恢复800点生命值。被攻击会中断这个效果。光明之泉在3分钟或者在被使用5次之后消失。"
+  ],
+  "Mend Pet": [
+   "治疗宠物",
+   "集中注意力为宠物治疗，令其每秒恢复20点生命值。持续5秒。"
+  ],
+  "Penance": [
+   "苦修",
+   "向目标释放圣光能量，立即对一名敌人造成45点神圣伤害，或为一名盟友恢复134点生命值，并在接下来的2秒内每1秒重复一次效果。"
+  ],
+  "Prayer of Healing": [
+   "治疗祷言",
+   "强大的祷言，治疗目标及其小队，回复179至191点生命值。小队成员必须位于目标40码范围内。"
+  ],
+  "Regrowth": [
+   "愈合",
+   "治疗友方目标，恢复89至103点生命值，并在21秒内恢复额外的91点生命值。"
+  ],
+  "Regrowth 9": [
+   "愈合",
+   "治疗友方目标，恢复999至1111点生命值，并在21秒内恢复额外的994点生命值。"
+  ],
+  "Rejuvenation": [
+   "回春术",
+   "治疗目标，在12秒内恢复总计32点生命值。"
+  ],
+  "Renew": [
+   "恢复",
+   "治疗目标，在15秒内恢复总计45点生命值。"
+  ],
+  "Riptide": [
+   "激流",
+   "在15秒内为一个友方目标恢复445点生命值，并使你对该目标直接施放的治疗链效果提高25%。"
+  ],
+  "Siphon Life": [
+   "生命虹吸",
+   "每3秒将目标的11点生命值转移给施法者，持续30秒。"
+  ],
+  "Swiftmend": [
+   "迅捷治愈",
+   "立即为一个带有你施放的回春术或愈合效果的目标恢复生命值，数值等于该效果在完整持续时间内的周期性治疗总量。"
+  ],
+  "Tranquility": [
+   "宁静",
+   "使20码内附近的所有队伍成员每2秒恢复91点生命值，持续10秒。德鲁伊必须持续引导才能维持该法术。"
+  ],
+  "Wild Growth": [
+   "野性成长",
+   "在7秒内为目标及其43.5码内的小队成员恢复336点生命值。治疗效果起初较快，随着野性成长接近结束而变慢。"
+  ]
+ }
+}

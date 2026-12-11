@@ -31,15 +31,12 @@ function ns.resolveFramePath(path)
     path = strtrim(path)
     if path == "" then return nil end
     local ok, object = pcall(function()
-        local object
+        -- Each part is looked up in the one before it (the first in _G): a missing middle part ends it, rather
+        -- than making the next part a global lookup again ("A.Missing.Health" isn't a global Health).
+        local object = _G
         for part in path:gmatch("[^%.]+") do
-            if object == nil then
-                object = _G[part]
-            elseif type(object) == "table" then
-                object = object[part]
-            else
-                return nil
-            end
+            if type(object) ~= "table" then return nil end
+            object = object[part]
         end
         return object
     end)

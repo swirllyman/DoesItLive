@@ -2,6 +2,8 @@
 --
 -- Heal amounts and predicted heals are secret even out of combat, so HoTs are estimated:
 --   * which HoT, on whom, when: your own casts (UNIT_SPELLCAST_SENT names the target, SUCCEEDED confirms the cast)
+--   * other client languages: names and tooltip wording come from Locale.lua and its language files; every HoT is
+--     kept under its English name
 --   * how much: the spell's tooltip. It already includes bonus healing (checked against the damage meter on
 --     2026-11-22: Rejuvenation 214 in the tooltip, 215 healed; Regrowth 313-352 + 300, 624 healed)
 --   * when it ticks: every 3 seconds from the cast (Rejuvenation and Regrowth seen in the log; Renew and Riptide
@@ -27,11 +29,13 @@
 local _, ns = ...
 
 local isSecret, probe, out = ns.isSecret, ns.probe, ns.out
+local locale = ns.locale -- other client languages (Locale.lua): names and tooltip wording
 
 local tracking = {}
 ns.tracking = tracking
 
--- By English spell name; ticks every `interval` seconds.
+-- By English spell name (a spell's name in another language is turned into its English one first: Locale.lua);
+-- ticks every `interval` seconds.
 -- Tooltip readers for the ones that don't say "<n> over <s> sec": total healing, seconds, and seconds per tick.
 local function every(pattern)
     return function(desc)
@@ -55,10 +59,10 @@ local HOTS = {
     ["Wild Growth"] = { interval = 1, frontLoaded = true, spreads = true },
     -- "Transfers 41 health from the target to the caster every 3 sec. Lasts 30 sec."
     ["Siphon Life"] = { on = "player", aura = false,
-        parse = every("Transfers (%d+) health from the target to the caster every (%d+) sec%.%s*Lasts (%d+) sec") },
+        parse = every("Transfers (%d+) health from the target to the caster every (%d+) sec%..-Lasts (%d+) sec") },
     -- "Transfers 51 health every 1 second from the target to the caster. Lasts 5 sec."
     ["Drain Life"] = { on = "player", aura = false, channel = true,
-        parse = every("Transfers (%d+) health every (%d+) seconds? from the target to the caster%.%s*Lasts (%d+) sec") },
+        parse = every("Transfers (%d+) health every (%d+) seconds? from the target to the caster%..-Lasts (%d+) sec") },
     -- "...causes 848 Shadow damage over 24 sec. Damage caused by the Devouring Plague heals the caster." (rough: what
     -- it heals isn't stated; assumed to be all of its damage, in 3 second ticks)
     ["Devouring Plague"] = { on = "player", aura = false, interval = 3,
@@ -101,10 +105,14 @@ local IGNORED = { ["Lightwell"] = true, ["Contingency Plan"] = true, ["Dark Sacr
 local UNTRACKED = {} -- known HoTs left out (none at the moment)
 
 -- Anything else of yours whose tooltip heals over time: bandages ("Heals 2000 damage over 8 sec."), food ("Restores
--- 2148 health over 30 sec."), Lightwell's renew. Not damage over time, mana, or a heal at once.
+-- 2148 health over 30 sec."), Lightwell's renew. Not damage over time, mana, or a heal at once. Other languages:
+-- their patterns read healing only (Locale.lua).
 local function healsOverTime(desc)
     if type(desc) ~= "string" or isSecret(desc) then return false end
-    return (desc:find("^%s*[Hh]eals") or desc:find("[Rr]estores? %d[%d,]* health")) and desc:find("over %d+ sec") ~= nil
+    if (desc:find("^%s*[Hh]eals") or desc:find("[Rr]estores? %d[%d,]* health")) and desc:find("over %d+ sec") then
+        return true
+    end
+    return locale.parseHot(desc) ~= nil
 end
 local FRONT_FIRST, FRONT_LAST = 1.3, 0.7 -- Wild Growth's first and last tick, in average ticks (assumed)
 -- A group member healed this long after a spreading HoT's cast was reached by it (its first tick).
@@ -127,13 +135,18 @@ local MAX_AURAS = 40
 
 -- The over-time part of a HoT's tooltip: total healing and seconds, or nil. Direct heals before it are left out
 -- ("Heals a friendly target for 965 to 1077 and another 994 over 21 sec."). Renew's says "830 damage over 15 sec".
+-- English first, then every other language (Locale.lua).
 function tracking.parseHot(desc)
     if type(desc) ~= "string" or isSecret(desc) then return nil end
-    for _ = 1, 2 do desc = desc:gsub("(%d),(%d%d%d)%f[^%d]", "%1%2") end
-    local total, seconds = desc:match("(%d+)%s+over%s+(%d+%.?%d*)%s+sec")
-    if not total then total, seconds = desc:match("(%d+)%s+%a+%s+over%s+(%d+%.?%d*)%s+sec") end
+    local plain = desc
+    for _ = 1, 2 do plain = plain:gsub("(%d),(%d%d%d)%f[^%d]", "%1%2") end
+    local total, seconds = plain:match("(%d+)%s+over%s+(%d+%.?%d*)%s+sec")
+    if not total then total, seconds = plain:match("(%d+)%s+%a+%s+over%s+(%d+%.?%d*)%s+sec") end
     total, seconds = tonumber(total), tonumber(seconds)
-    if not total or not seconds or total <= 0 or seconds <= 0 then return nil end
+    if not total or not seconds or total <= 0 or seconds <= 0 then
+        total, seconds = locale.parseHot(desc)
+        if not total then return nil end
+    end
     return total, seconds
 end
 
@@ -148,7 +161,7 @@ local function spellInfo(spellID)
     end)
     if not okName or isSecret(name) or type(name) ~= "string" then return nil end
     if not okDesc or isSecret(desc) then desc = nil end
-    return name, desc
+    return locale.englishName(name, spellID), desc, name
 end
 
 ---------------------------------------------------------------------------
@@ -231,10 +244,15 @@ local function findBloomTalent()
             local count = plainCall(GetNumTalents, tab)
             for index = 1, type(count) == "number" and count or 0 do
                 local ok, name, _, _, _, rank = pcall(GetTalentInfo, tab, index)
-                if ok and not isSecret(name) and name == BLOOM_TALENT and not isSecret(rank) then
+                if ok and not isSecret(name) and locale.isName(BLOOM_TALENT, name) and not isSecret(rank) then
                     return type(rank) == "number" and rank > 0, "talent tree, rank " .. tostring(rank)
                 end
             end
+        end
+    end
+    if type(IsPlayerSpell) == "function" then
+        for _, id in ipairs(locale.SPELL_IDS[BLOOM_TALENT]) do
+            if plainCall(IsPlayerSpell, id) == true then return true, "spell " .. id end
         end
     end
     local spellID
@@ -334,8 +352,9 @@ local function specFor(name, desc)
 end
 tracking.specFor = specFor
 
--- A HoT's numbers, or nil (why it can't be tracked, for the log).
-local function newHot(spellID, name, desc, who)
+-- How a spell (by English name) heals, from its tooltip: its spec, total healing, seconds and seconds per tick; nil
+-- if it doesn't heal over time (or the tooltip can't be read: spec alone).
+function tracking.readSpell(name, desc)
     local spec = specFor(name, desc)
     if not spec then return nil end
     local total, seconds, interval
@@ -343,11 +362,18 @@ local function newHot(spellID, name, desc, who)
         local plainDesc = desc
         for _ = 1, 2 do plainDesc = plainDesc:gsub("(%d),(%d%d%d)%f[^%d]", "%1%2") end
         total, seconds, interval = spec.parse(plainDesc)
+        if not total then total, seconds, interval = locale.parseSpell(name, desc) end
     else
         total, seconds = tracking.parseHot(desc)
     end
+    if not total then return spec end
+    return spec, total, seconds, interval or spec.interval or 3
+end
+
+-- A HoT's numbers, or nil (why it can't be tracked, for the log).
+local function newHot(spellID, name, desc, who)
+    local spec, total, seconds, interval = tracking.readSpell(name, desc)
     if not total then return nil end
-    interval = interval or spec.interval or 3
     local ticks = math.max(1, math.floor(seconds / interval + 0.5))
     return { spellID = spellID, name = name, who = who, total = total, duration = seconds, interval = interval,
         ticks = ticks, perTick = total / ticks, start = GetTime(), castAt = GetTime(), frontLoaded = spec.frontLoaded,
@@ -463,7 +489,7 @@ local function onSwiftmend(sent)
 end
 
 function tracking.onCastSucceeded(castGUID, spellID)
-    local spell, desc = spellInfo(spellID)
+    local spell, desc, localName = spellInfo(spellID)
     if not spell then return end
     local sent = castGUID and not isSecret(castGUID) and sentCasts[castGUID] or nil
     if sent then sentCasts[castGUID] = nil end
@@ -473,6 +499,9 @@ function tracking.onCastSucceeded(castGUID, spellID)
     end
     local spec = specFor(spell, desc)
     if not spec then
+        if locale.shouldLogUnread(spellID, desc) then
+            out(string.format("NOT READ %s (%s) id=%s: %s", spell, tostring(localName), probe(spellID), desc))
+        end
         local total, seconds = tracking.parseHot(desc)
         if UNTRACKED[spell] or (total and desc:find("[Hh]eal") and not IGNORED[spell]) then
             out(string.format("HOT not tracked: %s id=%s (%s over %s sec): %s", spell, probe(spellID), tostring(total),
@@ -589,7 +618,9 @@ local function readAuras(unit)
         if aura == nil then return found end
         local name, id, duration, expiration = aura.name, aura.spellId, aura.duration, aura.expirationTime
         if isSecret(name) or isSecret(id) or isSecret(duration) or isSecret(expiration) then return nil end
-        if type(name) == "string" then found[name] = { spellID = id, duration = duration, expiration = expiration } end
+        if type(name) == "string" then
+            found[locale.englishName(name, id)] = { spellID = id, duration = duration, expiration = expiration }
+        end
     end
     return found
 end
@@ -687,6 +718,14 @@ function tracking.housekeep()
     end
 end
 
+-- The spell names of every registered language, and the client's own for the known spell IDs (Locale.lua).
+function tracking.addClientNames()
+    local getName = C_Spell and C_Spell.GetSpellName or (GetSpellInfo and function(id) return (GetSpellInfo(id)) end)
+    local added = locale.addNames(getName)
+    if #added > 0 then out("NAMES " .. table.concat(added, ", ")) end
+end
+tracking.addClientNames()
+
 local ticker = CreateFrame("Frame")
 local sinceHousekeep = 0
 ticker:SetScript("OnUpdate", function(_, elapsed)
@@ -719,7 +758,12 @@ function tracking.onTotemUpdate()
     if type(GetTotemInfo) ~= "function" then return end
     for slot = 1, 4 do
         local _, name = plainCall(GetTotemInfo, slot)
-        if type(name) == "string" and name:find("Healing Stream") then return end
+        if type(name) == "string" then
+            if name:find("Healing Stream") then return end
+            for _, known in ipairs(locale.names("Healing Stream Totem")) do
+                if name:find(known, 1, true) then return end
+            end
+        end
         if name == nil then
             local ok, raw = pcall(function() return select(2, GetTotemInfo(slot)) end)
             if ok and isSecret(raw) then return end -- can't tell: keep it
@@ -760,6 +804,7 @@ events:SetScript("OnEvent", function(_, event, unit, ...)
         elseif event == "PLAYER_FOCUS_CHANGED" then
             if plainCall(UnitExists, "focus") then tracking.checkUnit("focus") end
         else
+            if event == "PLAYER_ENTERING_WORLD" then tracking.addClientNames() end
             tracking.updateBloom()
             tracking.checkUnit("player")
             tracking.housekeep()

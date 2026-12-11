@@ -1039,6 +1039,8 @@ local function createWindow()
 
     local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -6, -12)
+    -- The template's OnClick goes through HideUIPanel, which does nothing in combat: hide it ourselves.
+    close:SetScript("OnClick", function() window:Hide() end)
 
     local presetLabel = window:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     local previous

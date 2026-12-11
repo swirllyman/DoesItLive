@@ -7,6 +7,14 @@
 ## SavedVariables: DoesItLiveDB
 
 Probe.lua
+Locale.lua
+Locale_deDE.lua
+Locale_esES.lua
+Locale_frFR.lua
+Locale_koKR.lua
+Locale_ptBR.lua
+Locale_ruRU.lua
+Locale_zhCN.lua
 Settings.lua
 Frames.lua
 Tracking.lua
