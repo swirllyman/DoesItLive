@@ -104,11 +104,35 @@ end
 
 -- BetterBlizzFrames hides Blizzard's bar (alpha 0) and draws a bigger one of its own; BBF.HealthBar gives that one
 -- while it's active, else Blizzard's (which the Blizzard finder handles, mask and all).
+-- Its Big Healthbars on the player frame are the exception: Blizzard's own bar, grown upward past its 19 tall
+-- HealthBarsContainer (31 tall at the default size), with the container's mask moved to fit. Clipped to the
+-- container, the heal only filled the bar's bottom part (issue #13), so clip to the bar under that mask.
+-- From BetterBlizzFrames' source (retail/modules/bigPlayerHealthbar.lua, shared/healthbarMirror.lua).
+local function bigBlizzardPlayerBar(unitFrame)
+    if unitFrame ~= PlayerFrame or type(BBF.BigPlayerHealthbar) ~= "function" then return false end
+    local ok, big = pcall(BBF.BigPlayerHealthbar)
+    return ok and big == true
+end
+
+local function betterBlizzMask(unitFrame, bar)
+    if type(BBF.HealthBarMask) == "function" then
+        local ok, mask = pcall(BBF.HealthBarMask, unitFrame)
+        if ok and type(mask) == "table" then return mask end
+    end
+    local ok, container = pcall(bar.GetParent, bar)
+    return ok and type(container) == "table" and container.HealthBarMask or nil
+end
+
 local function betterBlizzFinder(frame, blizzardBar)
     return function()
         local unitFrame, bar = frame(), nil
         if unitFrame then bar = ns.betterBlizzHealthBar(unitFrame) end
-        if isBar(bar) and bar ~= blizzardBar() then return bar, bar, nil, "BetterBlizzFrames' health bar", unitFrame end
+        if not isBar(bar) then return end
+        if bar ~= blizzardBar() then return bar, bar, nil, "BetterBlizzFrames' health bar", unitFrame end
+        if bigBlizzardPlayerBar(unitFrame) then
+            return bar, bar, betterBlizzMask(unitFrame, bar), "BetterBlizzFrames' Big Healthbar (Blizzard's, resized)",
+                unitFrame
+        end
     end
 end
 

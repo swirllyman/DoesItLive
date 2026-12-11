@@ -9,6 +9,8 @@
   shown, learned from how often their ticks crit. Off by default. Also pelux's idea.
 - **Fix:** Swiftmend no longer removes the Rejuvenation or Regrowth from the bar: on Forever it doesn't use them up.
   Thanks to pelux.
+- **Fix:** with BetterBlizzFrames' Big Healthbars on, the heal on the player frame filled only the bottom part of
+  the health bar. It now covers the bar's full height, as on the target frame. Thanks to skyechuu for the report.
 
 ## v0.3.0
 
