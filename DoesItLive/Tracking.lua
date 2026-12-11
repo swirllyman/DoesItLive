@@ -7,7 +7,21 @@
 --   * how much: the spell's tooltip. It already includes bonus healing (checked against the damage meter on
 --     2026-11-22: Rejuvenation 214 in the tooltip, 215 healed; Regrowth 313-352 + 300, 624 healed)
 --   * when it ticks: every 3 seconds from the cast (Rejuvenation and Regrowth seen in the log; Renew and Riptide
---     assumed). Crits aren't counted.
+--     assumed). Crits aren't counted, unless "Count crits" is on (`countCrits`, off by default; pelux's idea): then
+--     a HoT's ticks still to come are multiplied by 1 + crit rate x 0.5 (HoT crits heal 1.5x: Rejuvenation 214, with
+--     a crit tick 241, in the probe). The rate is learned per spell from its ticks' UNIT_COMBAT flag (`CRITICAL`,
+--     readable) in DoesItLiveDB.crits (ticks, crits; halved past 200), pulled toward the character sheet's best spell
+--     crit chance (read out of combat, kept for combat) as if that were CRIT_PRIOR_TICKS ticks. Only your aura HoTs.
+--     Unverified in-game: that HoT ticks' crit flag reads in combat (it did out of combat and on the probe's heals).
+--   * the real ticks (pelux's idea, from their own HoT addon): UNIT_COMBAT reports each HEAL on a unit with a unit
+--     token (amount secret, timing readable). A heal within TICK_WINDOW of one of your HoT's ticks there is that tick:
+--     the tick leaves the bar when it lands (not on the clock), and the HoT's rhythm moves to it. Once a HoT has had a
+--     tick seen, a tick that never lands while its unit was in sight, with an aura change on that unit since the last
+--     one (UNIT_AURA fires in combat too, its contents secret), means the HoT is gone (dispelled, cancelled): it's
+--     dropped then instead of lingering until it would have expired. Only HoTs with an aura of yours on whoever's
+--     healed (Rejuvenation, Regrowth, Renew, Riptide, Wild Growth, Lightwell's renew and the like), not channels,
+--     totems or heals on yourself from damage. Unverified in-game: that a heal at full health still fires UNIT_COMBAT
+--     (if not, a HoT on a full unit whose aura changed could be dropped early; out of combat its aura brings it back).
 --   * Wild Growth (unverified): every second, front-loaded (ticks from 1.3x down to 0.7x of the average, summing to
 --     the tooltip), on the target and the members of your group it reached. Who it reached isn't told: a group member
 --     whose heal ticks about a second after the cast (its first tick, landing on everyone at once) gets it. Heal ticks
@@ -18,12 +32,15 @@
 --   * Bloom (a Forever Restoration talent, 1 rank): a Rejuvenation or Regrowth that runs its full duration heals
 --     for 100% of your Spirit as it ends (50% when dispelled, which can't be seen in combat, so not counted). Counted
 --     as the HoT's last bit of healing while it runs, when you have the talent (talent tree, else the spell by name)
---     and Spirit was readable (out of combat; cached for combat). A Swiftmend or a recast ends it without a bloom.
+--     and Spirit was readable (out of combat; cached for combat). A recast ends it without a bloom.
 --     Unverified in-game: that the bloom heals exactly your Spirit (healing bonuses may change it).
 --   * besides HoTs on others (Settings.lua's groups): heals on yourself from draining spells, on your pet, from
 --     totems and Penance, and bandages, food and anything else of yours whose tooltip heals over time. Channels
 --     (Drain Life, Mend Pet, Health Funnel, Penance, bandages) end when the channel does; Healing Stream Totem lasts
 --     5 minutes, so only its next 10 seconds show, and it ends with the totem.
+--   * Swiftmend doesn't end anything: on Forever it heals without using up the Rejuvenation or Regrowth (its tooltip,
+--     "Instantly heals a target with an active Rejuvenation or Regrowth effect for an amount equal to the full
+--     duration...", doesn't say it consumes one, unlike Classic's; pelux, CurseForge 2026-12-09).
 -- Loaded after Probe.lua (logging and helpers).
 
 local _, ns = ...
@@ -117,13 +134,18 @@ end
 local FRONT_FIRST, FRONT_LAST = 1.3, 0.7 -- Wild Growth's first and last tick, in average ticks (assumed)
 -- A group member healed this long after a spreading HoT's cast was reached by it (its first tick).
 local SPREAD_FROM, SPREAD_TO = 0.5, 1.8
--- Swiftmend uses up one of these on its target. (Unverified on Forever.)
-local SWIFTMEND_USES = { ["Rejuvenation"] = true, ["Regrowth"] = true }
 -- The Bloom talent heals as these run out.
 local BLOOMS = { ["Rejuvenation"] = true, ["Regrowth"] = true }
 local BLOOM_TALENT = "Bloom"
 local SPIRIT = 5 -- UnitStat index
 
+local TICK_WINDOW = 0.7        -- a heal on the unit this close to one of your HoT's ticks is that tick
+local MISS_GRACE = 0.3         -- and a tick not seen this much past that window didn't land
+local TICK_SURE = 0.25         -- a HoT with ticks seen keeps its rhythm this closely (in game: within 0.06 s, PeluxGit)
+local AURA_AFTER_TICK = 0.2    -- an aura change this long after the last tick seen can be the HoT leaving
+local CRIT_MULTIPLIER = 1.5    -- a HoT's crit tick, in normal ticks
+local CRIT_PRIOR_TICKS = 10    -- the character sheet's crit chance weighs as much as this many ticks seen
+local CRIT_HALVE_AT = 200      -- past this many ticks a spell's crit counts are halved (newer ticks weigh more)
 local SENT_SECONDS = 15        -- how long a sent cast waits for its SUCCEEDED
 local AURA_GRACE_SECONDS = 1.5 -- a new HoT's aura may show up this much later than its cast
 local EXPIRY_TOLERANCE = 0.5   -- an aura's expiration this far off moves the HoT
@@ -293,10 +315,19 @@ function tracking.bloomAmount(name)
     return bloom.spirit
 end
 
+-- Whether a tick is still to come: before its time, or, for a HoT whose ticks are being seen, not seen yet and still
+-- within its window (it leaves the bar when it lands).
+local function tickPending(hot, tick, now)
+    local due = hot.start + tick * hot.interval
+    if due > now then return true end
+    return hot.synced and hot.matched > 0 and not hot.seen[tick] and tick > hot.judged
+        and now < due + TICK_WINDOW + MISS_GRACE
+end
+
 local function remainingTicks(hot, now)
     local left = 0
     for tick = 1, hot.ticks do
-        if hot.start + tick * hot.interval > now then left = left + 1 end
+        if tickPending(hot, tick, now) then left = left + 1 end
     end
     return left
 end
@@ -313,14 +344,62 @@ local function ticksLeftOf(hot, now)
     if not hot.frontLoaded then return remainingTicks(hot, now) * hot.perTick end
     local sum = 0
     for tick = 1, hot.ticks do
-        if hot.start + tick * hot.interval > now then sum = sum + hot.perTick * tracking.tickWeight(hot, tick) end
+        if tickPending(hot, tick, now) then sum = sum + hot.perTick * tracking.tickWeight(hot, tick) end
     end
     return sum
 end
 
--- Healing a HoT still has to do: its ticks, plus the Bloom talent's heal as it ends (with the last tick).
+-- Crits: the character sheet's crit chance (out of combat), and each spell's ticks and crits seen.
+local crit = { sheet = nil }
+tracking.critState = crit
+
+function tracking.updateCritChance()
+    if ns.inCombat() or type(GetSpellCritChance) ~= "function" then return end
+    local best
+    for school = 2, 7 do -- Holy .. Arcane
+        local chance = plainCall(GetSpellCritChance, school)
+        if type(chance) == "number" and chance >= 0 and (not best or chance > best) then best = chance end
+    end
+    if best then crit.sheet = math.min(best, 100) / 100 end
+end
+
+local function critCounts()
+    local db = ns.db and ns.db()
+    if type(db) ~= "table" then return nil end
+    if type(db.crits) ~= "table" then db.crits = {} end
+    return db.crits
+end
+
+-- How often a spell's ticks crit: those seen, plus the sheet's chance as CRIT_PRIOR_TICKS ticks.
+function tracking.critRate(name)
+    local counts = critCounts()
+    local seen = counts and counts[name]
+    local ticks, crits = seen and seen[1] or 0, seen and seen[2] or 0
+    return (crits + (crit.sheet or 0) * CRIT_PRIOR_TICKS) / (ticks + CRIT_PRIOR_TICKS)
+end
+
+-- What a HoT's ticks to come are multiplied by: 1, or with "Count crits" on, its average with crits.
+local function critFactor(hot)
+    if not hot.synced or hot.generic or ns.setting("countCrits") ~= true then return 1 end
+    return 1 + tracking.critRate(hot.name) * (CRIT_MULTIPLIER - 1)
+end
+
+-- A tick of one of your HoTs landed (Ticks below): count whether it crit, when that's readable and the heal was
+-- surely this HoT's.
+function tracking.onTick(hot, flag, sure)
+    if not sure or hot.generic or isSecret(flag) or (flag ~= nil and type(flag) ~= "string") then return end
+    local counts = critCounts()
+    if not counts then return end
+    local seen = counts[hot.name] or { 0, 0 }
+    seen[1], seen[2] = seen[1] + 1, seen[2] + (flag == "CRITICAL" and 1 or 0)
+    if seen[1] > CRIT_HALVE_AT then seen[1], seen[2] = seen[1] / 2, seen[2] / 2 end
+    counts[hot.name] = seen
+end
+
+-- Healing a HoT still has to do: its ticks (with their crits, when counted), plus the Bloom talent's heal as it ends
+-- (with the last tick).
 local function remainingOf(hot, now)
-    local left = ticksLeftOf(hot, now)
+    local left = ticksLeftOf(hot, now) * critFactor(hot)
     if bloom.known and now < hot.start + hot.duration then left = left + tracking.bloomAmount(hot.name) end
     return left
 end
@@ -375,9 +454,12 @@ local function newHot(spellID, name, desc, who)
     local spec, total, seconds, interval = tracking.readSpell(name, desc)
     if not total then return nil end
     local ticks = math.max(1, math.floor(seconds / interval + 0.5))
+    -- synced: its ticks are matched to the unit's heals (an aura of yours, on whoever the cast was on)
     return { spellID = spellID, name = name, who = who, total = total, duration = seconds, interval = interval,
         ticks = ticks, perTick = total / ticks, start = GetTime(), castAt = GetTime(), frontLoaded = spec.frontLoaded,
-        channel = spec.channel, window = spec.window, noAura = spec.aura == false }
+        channel = spec.channel, window = spec.window, noAura = spec.aura == false, generic = spec.generic,
+        synced = spec.aura ~= false and not spec.channel and not spec.window and not spec.on,
+        seen = {}, matched = 0, judged = 0 } -- ticks seen (by number), how many, the last one judged
 end
 
 function tracking.any()
@@ -422,9 +504,10 @@ function tracking.list()
     local lines, now = {}, GetTime()
     for _, hots in pairs(hotsByKey) do
         for name, hot in pairs(hots) do
-            local bloomed = tracking.bloomAmount(name)
-            lines[#lines + 1] = string.format("%s on %s: %d left (%d of %d ticks of %.1f%s), %.1fs", name, hot.who,
+            local bloomed, crits = tracking.bloomAmount(name), critFactor(hot)
+            lines[#lines + 1] = string.format("%s on %s: %d left (%d of %d ticks of %.1f%s%s), %.1fs", name, hot.who,
                 remainingOf(hot, now), remainingTicks(hot, now), hot.ticks, hot.perTick,
+                crits > 1 and string.format(", crits x%.3f", crits) or "",
                 bloomed > 0 and string.format(", bloom %d", bloomed) or "", hot.start + hot.duration - now)
         end
     end
@@ -468,24 +551,8 @@ function tracking.onCastSent(name, castGUID, spellID)
         if now - sent.at > SENT_SECONDS then sentCasts[guid] = nil end
     end
     local spell, desc = spellInfo(spellID)
-    if not spell or not (specFor(spell, desc) or spell == "Swiftmend") then return end
+    if not spell or not specFor(spell, desc) then return end
     sentCasts[castGUID] = castTarget(name)
-end
-
-local function onSwiftmend(sent)
-    local now, key, best = GetTime(), nil, nil
-    for _, candidate in ipairs({ sent.guidKey or false, sent.nameKey or false }) do
-        for name, hot in pairs(candidate and hotsByKey[candidate] or {}) do
-            if SWIFTMEND_USES[name] and (not best or hot.start + hot.duration < best.start + best.duration) then
-                key, best = candidate, hot
-            end
-        end
-    end
-    if best then
-        drop(key, best.name, "used by Swiftmend")
-    else
-        out("CAST Swiftmend on " .. sent.who .. ": no HoT known there at " .. string.format("%.1f", now))
-    end
 end
 
 function tracking.onCastSucceeded(castGUID, spellID)
@@ -493,10 +560,6 @@ function tracking.onCastSucceeded(castGUID, spellID)
     if not spell then return end
     local sent = castGUID and not isSecret(castGUID) and sentCasts[castGUID] or nil
     if sent then sentCasts[castGUID] = nil end
-    if spell == "Swiftmend" then
-        onSwiftmend(sent or castTarget(nil))
-        return
-    end
     local spec = specFor(spell, desc)
     if not spec then
         if locale.shouldLogUnread(spellID, desc) then
@@ -575,10 +638,10 @@ function tracking.inGroup(unit)
     return plainCall(UnitInParty, unit) == true or plainCall(UnitInRaid, unit) ~= nil
 end
 
--- UNIT_COMBAT: a heal on a group member right after a spreading HoT's cast means it reached them.
-function tracking.onUnitCombat(unit, action)
+-- A heal on a group member right after a spreading HoT's cast means it reached them.
+local function spreadHeal(unit)
     local spread = tracking.lastSpread
-    if not spread or type(unit) ~= "string" or isSecret(unit) or isSecret(action) or action ~= "HEAL" then return end
+    if not spread then return end
     local since = GetTime() - spread.at
     if since > SPREAD_TO then
         tracking.lastSpread = nil
@@ -599,6 +662,138 @@ function tracking.onUnitCombat(unit, action)
     out(string.format("SPREAD %s reached %s (healed %.1fs after the cast): %d left", spread.name, hot.who, since,
         remainingOf(hot, GetTime())))
     if ns.display then ns.display.refresh() end
+end
+
+---------------------------------------------------------------------------
+-- Ticks
+---------------------------------------------------------------------------
+
+local hitsAt = {}        -- unit key -> { at, counts = { unit token -> heals }, max }: this instant's heals
+local auraChangedAt = {} -- unit key -> the last UNIT_AURA on it
+local watchedSince = {}  -- unit key -> since when a unit token in sight has shown it (UNIT_COMBAT covers it)
+
+-- Whether this heal is a new one: the same heal comes once for every unit token showing the unit (player, target,
+-- targettarget, its nameplate...), but two HoTs ticking at once are two heals through each token.
+local function newHit(unit, key, now)
+    local entry = hitsAt[key]
+    if not entry or entry.at ~= now then
+        entry = { at = now, counts = {}, max = 0 }
+        hitsAt[key] = entry
+    end
+    local count = (entry.counts[unit] or 0) + 1
+    entry.counts[unit] = count
+    if count <= entry.max then return false end
+    entry.max = count
+    return true
+end
+
+-- A heal on a unit: the closest of your HoTs' ticks there that's due about now, if any, has landed.
+local function matchTick(unit, flag)
+    if hotCount == 0 then return end
+    local guidKey, nameKey = keysOf(unit)
+    local id = guidKey or nameKey
+    local now = GetTime()
+    if not id or not newHit(unit, id, now) then return end
+    -- A HoT whose ticks are being seen and that's due within TICK_SURE goes first (closest), then the closest of any
+    -- within TICK_WINDOW: with Rejuvenation and Regrowth ticking a few tenths apart, closest alone gave Rejuvenation's
+    -- heal to Regrowth (PeluxGit, PR #12).
+    local best, bestTick, bestOff, bestSure
+    local candidates = 0
+    for _, key in ipairs({ guidKey or false, nameKey or false }) do
+        for _, hot in pairs(key and hotsByKey[key] or {}) do
+            if hot.synced then
+                local counted = false
+                for tick = hot.judged + 1, hot.ticks do
+                    local off = now - (hot.start + tick * hot.interval)
+                    if off < -TICK_WINDOW then break end
+                    if not hot.seen[tick] and off <= TICK_WINDOW then
+                        if not counted then candidates, counted = candidates + 1, true end
+                        local sure = hot.matched > 0 and math.abs(off) <= TICK_SURE
+                        if not best or (sure and not bestSure)
+                            or (sure == bestSure and math.abs(off) < math.abs(bestOff)) then
+                            best, bestTick, bestOff, bestSure = hot, tick, off, sure
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if not best then return end
+    -- Sure: due right now on its seen rhythm, or its first tick with no other HoT there due (only then does its crit
+    -- flag count). A HoT with ticks seen matched further off than TICK_SURE may well have taken another heal.
+    local sure = bestSure or (best.matched == 0 and candidates == 1)
+    best.seen[bestTick] = true
+    best.matched = best.matched + 1
+    best.lastTickAt = now
+    best.start = best.start + bestOff -- its rhythm follows the real ticks
+    tracking.onTick(best, flag, sure)
+    out(string.format("TICK %s on %s: %d of %d, %+.2fs%s", best.name, best.who, bestTick, best.ticks, bestOff,
+        sure and "" or " (unsure)"))
+    if ns.display then ns.display.refresh() end
+end
+
+-- An aura changed on a unit (in combat too; what changed is secret there).
+function tracking.onAuraEvent(unit)
+    if hotCount == 0 or type(unit) ~= "string" or isSecret(unit) then return end
+    local guidKey, nameKey = keysOf(unit)
+    local now = GetTime()
+    if guidKey then auraChangedAt[guidKey] = now end
+    if nameKey then auraChangedAt[nameKey] = now end
+end
+
+-- A few times a second: which units are in sight, and which ticks didn't land.
+function tracking.checkTicks()
+    local now = GetTime()
+    local inSight = {}
+    for _, unit in ipairs(allUnits()) do
+        if plainCall(UnitExists, unit) and (unit == "player" or plainCall(UnitIsVisible, unit) == true) then
+            local guidKey, nameKey = keysOf(unit)
+            if guidKey then inSight[guidKey] = true end
+            if nameKey then inSight[nameKey] = true end
+        end
+    end
+    for key in pairs(watchedSince) do
+        if not inSight[key] or not hotsByKey[key] then watchedSince[key] = nil end
+    end
+    for key in pairs(hotsByKey) do
+        if inSight[key] then watchedSince[key] = watchedSince[key] or now end
+    end
+    for key, entry in pairs(hitsAt) do
+        if now - entry.at > 1 then hitsAt[key] = nil end
+    end
+    local missed = {}
+    for key, hots in pairs(hotsByKey) do
+        for name, hot in pairs(hots) do
+            if hot.synced and hot.matched > 0 then
+                for tick = hot.judged + 1, hot.ticks do
+                    local due = hot.start + tick * hot.interval
+                    if now < due + TICK_WINDOW + MISS_GRACE then break end
+                    hot.judged = tick
+                    if not hot.seen[tick] then
+                        local since, changed = watchedSince[key], auraChangedAt[key]
+                        if since and since <= due - TICK_WINDOW and changed and changed > hot.lastTickAt + AURA_AFTER_TICK then
+                            missed[#missed + 1] = { key, name, tick }
+                            break
+                        end
+                        out(string.format("TICK %s on %s: %d of %d not seen (%s), kept", name, hot.who, tick, hot.ticks,
+                            not since and "out of sight" or since > due - TICK_WINDOW and "came into sight since"
+                                or "no aura change"))
+                    end
+                end
+            end
+        end
+    end
+    for _, entry in ipairs(missed) do
+        drop(entry[1], entry[2], string.format("tick %d didn't land (dispelled?)", entry[3]))
+    end
+    if #missed > 0 and ns.display then ns.display.refresh() end
+end
+
+-- UNIT_COMBAT: a heal (its amount secret) on a unit with a token.
+function tracking.onUnitCombat(unit, action, flag)
+    if type(unit) ~= "string" or isSecret(unit) or isSecret(action) or action ~= "HEAL" then return end
+    spreadHeal(unit)
+    matchTick(unit, flag)
 end
 
 ---------------------------------------------------------------------------
@@ -700,7 +895,11 @@ function tracking.housekeep()
     local expired = {}
     for key, hots in pairs(hotsByKey) do
         for name, hot in pairs(hots) do
-            if now >= hot.start + hot.duration + 0.2 then expired[#expired + 1] = { key, name } end
+            local last = hot.start + hot.ticks * hot.interval
+            if now >= math.max(hot.start + hot.duration, tickPending(hot, hot.ticks, now) and last + TICK_WINDOW
+                + MISS_GRACE or 0) + 0.2 then
+                expired[#expired + 1] = { key, name }
+            end
         end
     end
     for _, entry in ipairs(expired) do drop(entry[1], entry[2], "ran out") end
@@ -727,9 +926,14 @@ end
 tracking.addClientNames()
 
 local ticker = CreateFrame("Frame")
-local sinceHousekeep = 0
+local sinceHousekeep, sinceTicks = 0, 0
 ticker:SetScript("OnUpdate", function(_, elapsed)
     if hotCount == 0 then return end
+    sinceTicks = sinceTicks + elapsed
+    if sinceTicks >= 0.25 then
+        sinceTicks = 0
+        tracking.checkTicks()
+    end
     sinceHousekeep = sinceHousekeep + elapsed
     if sinceHousekeep < 1 then return end
     sinceHousekeep = 0
@@ -791,13 +995,17 @@ events:SetScript("OnEvent", function(_, event, unit, ...)
         elseif event == "PLAYER_TOTEM_UPDATE" then
             tracking.onTotemUpdate()
         elseif event == "UNIT_STATS" then
-            if unit == "player" then tracking.updateBloom() end
+            if unit == "player" then
+                tracking.updateBloom()
+                tracking.updateCritChance()
+            end
         elseif event == "SPELLS_CHANGED" or event == "PLAYER_TALENT_UPDATE" or event == "CHARACTER_POINTS_CHANGED"
             or event == "TRAIT_CONFIG_UPDATED" then
             tracking.updateBloom()
         elseif event == "UNIT_PET" then
             if unit == "player" and plainCall(UnitExists, "pet") then tracking.checkUnit("pet") end
         elseif event == "UNIT_AURA" then
+            tracking.onAuraEvent(unit)
             if type(unit) == "string" and not isSecret(unit) and not ns.inCombat() then tracking.checkUnit(unit) end
         elseif event == "PLAYER_TARGET_CHANGED" then
             if plainCall(UnitExists, "target") then tracking.checkUnit("target") end
@@ -806,6 +1014,7 @@ events:SetScript("OnEvent", function(_, event, unit, ...)
         else
             if event == "PLAYER_ENTERING_WORLD" then tracking.addClientNames() end
             tracking.updateBloom()
+            tracking.updateCritChance()
             tracking.checkUnit("player")
             tracking.housekeep()
         end

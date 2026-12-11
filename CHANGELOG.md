@@ -1,5 +1,15 @@
 # DoesItLive
 
+## Unreleased
+
+- **Follows the real ticks:** each HoT's heal now leaves the bar when the tick actually lands, and a HoT that's
+  dispelled (its tick doesn't come) disappears right away instead of staying until it would have run out. Thanks to
+  pelux, whose own HoT addon did this.
+- **Count crits (optional):** under What to track, "Count crits (average)" adds your HoTs' usual crits to the heal
+  shown, learned from how often their ticks crit. Off by default. Also pelux's idea.
+- **Fix:** Swiftmend no longer removes the Rejuvenation or Regrowth from the bar: on Forever it doesn't use them up.
+  Thanks to pelux.
+
 ## v0.3.0
 
 - **Other client languages:** your HoTs are now tracked on German, French, Spanish, Brazilian Portuguese, Russian,
