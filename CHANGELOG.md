@@ -1,5 +1,12 @@
 # DoesItLive
 
+## Unreleased
+
+- **Fix:** lower ranks of Rejuvenation, Regrowth, Renew, Riptide and Wild Growth no longer show far too much healing in
+  dungeons and raids. The game's own tooltips read too high there, so Does It Live now remembers what each rank heals
+  outside and uses that inside. After updating, log in outside an instance once so it can read them. Thanks to telifex,
+  who found the cause.
+
 ## v0.3.0
 
 - **Other client languages:** your HoTs are now tracked on German, French, Spanish, Brazilian Portuguese, Russian,

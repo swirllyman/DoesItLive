@@ -5,7 +5,8 @@
 --   * other client languages: names and tooltip wording come from Locale.lua and its language files; every HoT is
 --     kept under its English name
 --   * how much: the spell's tooltip. It already includes bonus healing (checked against the damage meter on
---     2026-11-22: Rejuvenation 214 in the tooltip, 215 healed; Regrowth 313-352 + 300, 624 healed)
+--     2026-11-22: Rejuvenation 214 in the tooltip, 215 healed; Regrowth 313-352 + 300, 624 healed). Inside
+--     instances lower ranks' tooltips read too high: Ranks.lua uses their open-world amount there
 --   * when it ticks: every 3 seconds from the cast (Rejuvenation and Regrowth seen in the log; Renew and Riptide
 --     assumed). Crits aren't counted.
 --   * Wild Growth (unverified): every second, front-loaded (ticks from 1.3x down to 0.7x of the average, summing to
@@ -163,6 +164,7 @@ local function spellInfo(spellID)
     if not okDesc or isSecret(desc) then desc = nil end
     return locale.englishName(name, spellID), desc, name
 end
+tracking.spellInfo = spellInfo
 
 ---------------------------------------------------------------------------
 -- Units
@@ -374,6 +376,7 @@ end
 local function newHot(spellID, name, desc, who)
     local spec, total, seconds, interval = tracking.readSpell(name, desc)
     if not total then return nil end
+    total = ns.ranks.correct(spellID, name, total, seconds) -- instances' tooltips read lower ranks too high
     local ticks = math.max(1, math.floor(seconds / interval + 0.5))
     return { spellID = spellID, name = name, who = who, total = total, duration = seconds, interval = interval,
         ticks = ticks, perTick = total / ticks, start = GetTime(), castAt = GetTime(), frontLoaded = spec.frontLoaded,

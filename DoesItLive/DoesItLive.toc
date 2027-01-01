@@ -5,6 +5,7 @@
 ## Version: @project-version@
 ## X-Curse-Project-ID: 1826360
 ## SavedVariables: DoesItLiveDB
+## SavedVariablesPerCharacter: DoesItLiveCharDB
 
 Probe.lua
 Locale.lua
@@ -18,5 +19,6 @@ Locale_zhCN.lua
 Settings.lua
 Frames.lua
 Tracking.lua
+Ranks.lua
 Display.lua
 Options.lua
