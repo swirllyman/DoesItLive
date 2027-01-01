@@ -448,6 +448,61 @@ known[4242] = true fireEvent("SPELLS_CHANGED")
 cast(774, "Joe Gg") expect("spell known", left("player"), 364)
 assert(logged("BLOOM talent yes (spell 4242)"), "spell lookup not logged")
 clear()
+
+-- Inside instances a lower rank's tooltip reads too high: its open-world amount is used there (Ranks.lua).
+known = {} fireEvent("SPELLS_CHANGED") runTimers()
+DoesItLiveCharDB = nil
+local instance = false
+function IsInInstance() return instance, instance and "raid" or "none" end
+local function rejuvenation(amount) return { "Rejuvenation", "Heals the target for " .. amount .. " over 12 sec." } end
+spells[774], spells[1058], spells[25299], spells[9841] = rejuvenation(170), rejuvenation(300), rejuvenation(1600), rejuvenation(1500)
+spells[9840] = { "Something else", "Heals the target for 9000 over 12 sec." } -- a renumbered ID
+known = { [774] = true, [25299] = true, [9840] = true }
+C_SpellBook = { GetSpellBookItemInfo = function(i) return i == 1 and { spellID = 1058, name = "Rejuvenation", itemType = 1 } or nil end }
+inCombat = false
+fireEvent("PLAYER_ENTERING_WORLD") runTimers()
+local saved = DoesItLiveCharDB
+expect("rank 1 remembered without a cast", saved.ranks[774].total, 170)
+expect("from the spellbook", saved.ranks[1058].total, 300)
+expect("highest rank", saved.top["Rejuvenation"], 25299)
+expect("another spell's ID", saved.ranks[9840], nil) expect("a rank not known", saved.ranks[9841], nil)
+instance = true
+spells[774], spells[1058] = rejuvenation(1000), rejuvenation(1100)
+fireEvent("PLAYER_ENTERING_WORLD") runTimers()
+expect("not read inside", saved.ranks[774].total, 170)
+inCombat = true
+cast(774, "Joe Gg") expect("rank 1 inside", left("player"), 170)
+assert(logged("RANKS Rejuvenation id=774: open-world 170, tooltip here 1000"), "correction not logged")
+cast(25299, "Joe Gg") expect("highest rank inside", left("player"), 1600)
+spells[25299] = rejuvenation(1700)
+cast(25299, "Joe Gg") expect("highest rank follows healing gained inside", left("player"), 1700)
+spells[1058] = rejuvenation(280)
+cast(1058, "Joe Gg") expect("a tooltip lower than remembered", left("player"), 280)
+-- A longer one (a talent or set) heals at the remembered rate.
+spells[774] = { "Rejuvenation", "Heals the target for 1250 over 15 sec." }
+cast(774, "Joe Gg") expect("longer", math.abs(left("player") - 212.5) <= 0.5, true)
+-- Nothing remembered: the tooltip, until it's been read outside.
+cast(9841, "Joe Gg") expect("unknown rank inside", left("player"), 1500)
+assert(logged("RANKS Rejuvenation id=9841: no open-world amount yet"), "unknown rank not logged")
+clear()
+-- The aura pickup after a /reload inside is corrected too.
+spells[774] = rejuvenation(1000)
+aura("player", 774, 12, clock + 12) fireEvent("UNIT_AURA", "player", {}) expect("found from its aura", left("player"), 170)
+clear()
+-- Back outside: read again (with new gear), and not in combat, where procs count.
+instance = false
+spells[774], spells[9841] = rejuvenation(180), rejuvenation(1450)
+inCombat = true cast(774, "Joe Gg") expect("outside: the tooltip", left("player"), 180)
+runTimers() expect("not remembered in combat", saved.ranks[774].total, 170)
+inCombat = false fireEvent("PLAYER_REGEN_ENABLED") runTimers()
+expect("remembered after combat", saved.ranks[774].total, 180) expect("the noted rank too", saved.ranks[9841].total, 1450)
+-- A tooltip not loaded yet: no rank counts as the highest, and it's read on a later try.
+spells[25299] = { "Rejuvenation", "" }
+fireEvent("PLAYER_EQUIPMENT_CHANGED") runTimers()
+expect("highest unsure", saved.top["Rejuvenation"], nil) expect("kept", saved.ranks[25299].total, 1700)
+spells[25299] = rejuvenation(1650) runTimers()
+expect("read on the next try", saved.ranks[25299].total, 1650) expect("highest again", saved.top["Rejuvenation"], 25299)
+clear()
 for _, line in ipairs(DoesItLiveDB.log) do assert(not line:find("ERROR", 1, true) or line:find("Auras cannot", 1, true), line) end
 """
 
